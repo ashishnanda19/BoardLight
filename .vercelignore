@@ -1,5 +1,15 @@
-# Vercel hosts only the download page. Without this it finds the Python server in server/
-# and sends every request there.
+# Only what Vercel needs: the download page, and the server behind api/index.py.
 /*
 !/website
+!/api
+!/server
+!/requirements.txt
+!/.python-version
 !/vercel.json
+server/.venv
+server/.local
+server/.env
+server/.pytest_cache
+server/test_*.py
+server/conftest.py
+__pycache__

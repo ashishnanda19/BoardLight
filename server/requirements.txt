@@ -1,10 +1,5 @@
-anthropic==2.20.0
-fastapi==0.168.0
+-r ../requirements.txt
 uvicorn==0.56.0
-pydantic==2.14.4
-psycopg[binary]==3.3.10
-email-validator==2.4.0
-httpx==0.29.0
 # for the tests
 pytest==9.2.0
 httpx2==2.18.1

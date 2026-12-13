@@ -30,7 +30,16 @@ def plan(plan_id: str) -> dict:
 
 
 def base_url() -> str:
-    return env("BOARDLIGHT_BASE_URL", "http://127.0.0.1:8787").rstrip("/")
+    """The address put into emails and payment pages. Never taken from the request."""
+    domain = env("VERCEL_PROJECT_PRODUCTION_URL")  # set by Vercel
+    default = f"https://{domain}" if domain else "http://127.0.0.1:8787"
+    return env("BOARDLIGHT_BASE_URL", default).rstrip("/")
+
+
+def allowed_hosts() -> list[str]:
+    """On a Mac only local names are served. Vercel only passes on the project's own domains."""
+    default = "*" if env("VERCEL") else "127.0.0.1,localhost"
+    return env("BOARDLIGHT_ALLOWED_HOSTS", default).split(",")
 
 
 def daily_spend_cap() -> float:

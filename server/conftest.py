@@ -50,7 +50,7 @@ def database_url():
 @pytest.fixture(autouse=True)
 def fresh(database_url, monkeypatch):
     for name in list(os.environ):
-        if name.startswith(("RAZORPAY_", "PADDLE_", "SMTP_", "OWNER_", "BOARDLIGHT_", "DAILY_")):
+        if name.startswith(("RAZORPAY_", "PADDLE_", "SMTP_", "OWNER_", "BOARDLIGHT_", "DAILY_", "VERCEL")):
             monkeypatch.delenv(name)
     monkeypatch.setenv("DATABASE_URL", database_url)
     with db.connect() as connection:

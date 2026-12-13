@@ -12,8 +12,9 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 import anthropic
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -22,7 +23,7 @@ import ai
 import credits
 import dashboard
 import payments
-from config import base_url, daily_spend_cap, env, prices
+from config import allowed_hosts, base_url, daily_spend_cap, env, prices
 from db import connect, migrate, one, rows
 
 log = logging.getLogger("boardlight")
@@ -31,15 +32,23 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
 @asynccontextmanager
 async def lifespan(_):
-    migrate()
+    # A new Vercel project has no database yet: the prices still load, the rest answers 503.
+    if env("DATABASE_URL") or not env("VERCEL"):
+        migrate()
     yield
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 # Stops a web page from reaching the server by pointing its own domain at it.
-app.add_middleware(TrustedHostMiddleware,
-                   allowed_hosts=env("BOARDLIGHT_ALLOWED_HOSTS", "127.0.0.1,localhost").split(","))
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
 app.include_router(dashboard.router)
+
+
+@app.exception_handler(psycopg.OperationalError)
+def database_unreachable(_, error):
+    log.error("database unreachable: %s", error)
+    return JSONResponse({"detail": {"code": "unavailable",
+                                    "message": "Boardlight's server isn't ready. Try again later."}}, 503)
 
 
 def json_only(http: Request) -> None:

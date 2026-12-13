@@ -3,7 +3,7 @@
 Sign-in, plans, credits, payments, the owner dashboard and the two AI jobs
 (`POST /v1/notes` and `POST /v1/reels`, both on Claude Haiku 5.5). FastAPI and PostgreSQL.
 
-**Test mode only so far.** Nothing here has run against a real payment account or been deployed.
+**Test mode only so far.** Nothing here has run against a real payment account.
 
 ## Run it on this Mac
 
@@ -52,8 +52,25 @@ Creator, the credit pack, and Pro and Institute monthly and yearly; set the defa
 `transaction.completed`, `transaction.payment_failed`, `subscription.updated`,
 `subscription.canceled`, `adjustment.created` and `adjustment.updated`.
 
-## Deploying (not yet)
+## On Vercel
 
-Set `BOARDLIGHT_BASE_URL`, `BOARDLIGHT_ALLOWED_HOSTS` (your domain), `DATABASE_URL`, the SMTP
-settings and `DAILY_SPEND_CAP_USD` (5 by default). Serve over HTTPS only. Run `python jobs.py`
-once a day.
+One Vercel project, built from the repo root, holds both the download page (`website/`) and this
+server (`api/index.py`). `vercel.json` decides which addresses reach the server. In the project's
+settings leave Root Directory empty; pushing to `main` deploys.
+
+Until a database is connected, only the page and `/v1/prices` work. Add these under Settings →
+Environment Variables, then redeploy:
+
+| For | Variables |
+|---|---|
+| Everything that signs in | `DATABASE_URL` (Vercel → Storage → Neon adds it) |
+| Sign-in emails | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` |
+| AI notes and reels | `ANTHROPIC_API_KEY`; `DAILY_SPEND_CAP_USD` (5 by default) |
+| Owner dashboard | `OWNER_PASSWORD`; `OWNER_EMAIL` for the spending-cap alert |
+| Payments | the `RAZORPAY_` and `PADDLE_` names above, with test keys |
+
+Links in emails use the project's production domain; set `BOARDLIGHT_BASE_URL` to use another.
+Never set the `BOARDLIGHT_DEV` settings here. `jobs.py` isn't scheduled: credits are also granted
+the next time the server hears from a user.
+
+Vercel's free Hobby plan is for non-commercial use, so taking payments needs a paid plan.

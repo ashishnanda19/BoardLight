@@ -25,7 +25,7 @@ Opening `index.html` directly also works.
 
 ## Host it
 
-Vercel is set up by `vercel.json` in the repo root: pushing to `main` publishes this folder.
+Vercel is set up by `vercel.json` in the repo root: pushing to `main` publishes this folder, together with the server ([server](../server/README.md#on-vercel)).
 
 Any static host works (GitHub Pages, Netlify, Cloudflare Pages, S3). Upload the whole `website/` folder, including `downloads/`. If the host limits file size, put the DMG on a release page or bucket and change `file` in `assets/release.js` (and the `href` on the download buttons) to that URL.
 

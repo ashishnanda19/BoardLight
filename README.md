@@ -28,7 +28,7 @@ Made for Indian teachers, tutors and educator-creators who teach on screen with 
 | Works today | Not live yet |
 |---|---|
 | Recording, captions, basic notes, reels, export | AI-written notes (needs access to Claude on the server) |
-| Sign-in against a local test server | Email sign-in and payments (need a hosted server and accounts) |
+| Sign-in against a local test server | Email sign-in and payments (need a database, email and payment accounts) |
 | | A notarized download |
 
 Not yet tested on a full-length real class, and caption accuracy is not yet measured. The screenshots use demo classes.

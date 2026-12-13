@@ -1,5 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "outputDirectory": "website"
+  "outputDirectory": "website",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "server/**",
+      "excludeFiles": "website/**",
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    { "source": "/v1/:path*", "destination": "/api/index" },
+    { "source": "/webhooks/:path*", "destination": "/api/index" },
+    { "source": "/(signin|paid|pay|owner)", "destination": "/api/index" }
+  ]
 }

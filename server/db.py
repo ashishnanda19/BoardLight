@@ -16,6 +16,8 @@ def connect():
 
 def migrate() -> None:
     with connect() as db:
+        # Two copies of the server can start at once; the second waits for the first.
+        db.execute("select pg_advisory_xact_lock(hashtext('boardlight.migrate'))")
         db.execute((HERE / "schema.sql").read_text())
         db.execute(
             "insert into price_config (version, body) values (%s, %s) on conflict (version) do nothing",

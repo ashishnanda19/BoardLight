@@ -1,0 +1,7 @@
+# What the server needs to run. server/requirements.txt adds what running it on a Mac and testing need.
+anthropic==2.20.0
+fastapi==0.168.0
+pydantic==2.14.4
+psycopg[binary]==3.3.10
+email-validator==2.4.0
+httpx==0.29.0

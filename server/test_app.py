@@ -3,9 +3,11 @@
 import uuid
 
 import pytest
+from fastapi.testclient import TestClient
 
 import ai
 import app as server
+import config
 
 
 @pytest.fixture
@@ -88,3 +90,22 @@ def test_reels_reject_the_same_things(claude, post):
     assert post("/v1/reels", reels_body("text")).status_code == 502
     assert post("/v1/reels", reels_body("x" * 200_000)).status_code == 413
     assert post("/v1/reels", reels_body("x", count=50)).status_code == 422
+
+
+def test_addresses_on_vercel(monkeypatch):
+    assert config.base_url() == "http://127.0.0.1:8787"
+    assert config.allowed_hosts() == ["127.0.0.1", "localhost"]
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_PROJECT_PRODUCTION_URL", "boardlight.example")
+    assert config.base_url() == "https://boardlight.example"
+    assert config.allowed_hosts() == ["*"]
+    monkeypatch.setenv("BOARDLIGHT_BASE_URL", "https://mine.example/")
+    assert config.base_url() == "https://mine.example"
+
+
+def test_no_database_is_a_clear_answer(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "host=/nowhere dbname=none")
+    reply = TestClient(server.app, base_url="http://localhost").get(
+        "/v1/account", headers={"Authorization": "Bearer x"})
+    assert reply.status_code == 503
+    assert reply.json()["detail"]["code"] == "unavailable"
