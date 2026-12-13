@@ -51,6 +51,8 @@ targets:
         LSApplicationCategoryType: public.app-category.education
         LSMinimumSystemVersion: "14.0"
         NSHumanReadableCopyright: "Copyright © 2026 Boardlight"
+        # Where sign-in and AI notes go. `defaults write app.boardlight.mac serverURL …` overrides it.
+        BoardlightServerURL: https://getboardlight.vercel.app
         NSMicrophoneUsageDescription: "Boardlight records your voice while you teach so it can write captions, notes and reels."
         NSCameraUsageDescription: "Boardlight can add your webcam to a recording if you turn it on."
         CFBundleURLTypes:

@@ -19,7 +19,7 @@ Made for Indian teachers, tutors and educator-creators who teach on screen with 
 ## Also in the app
 
 - Records screen, pen and voice, with an optional webcam bubble, from the menu bar or with `⌥⌘R`.
-- Sign-in, with each class labelled by who recorded it.
+- Sign-in by emailed link, with each class labelled by who recorded it.
 - Delete classes, notes or reels; deleted files go to the Trash.
 - Recording and transcription happen on your Mac. Video and audio never leave it.
 
@@ -27,8 +27,8 @@ Made for Indian teachers, tutors and educator-creators who teach on screen with 
 
 | Works today | Not live yet |
 |---|---|
-| Recording, captions, basic notes, reels, export | AI-written notes (needs access to Claude on the server) |
-| Sign-in against a local test server | Email sign-in and payments (need a database, email and payment accounts) |
+| Recording, captions, basic notes, reels, export | Lectures synced between Macs |
+| Email sign-in, with AI notes and reels for 3 classes a month | Payments and paid plans |
 | | A notarized download |
 
 Not yet tested on a full-length real class, and caption accuracy is not yet measured. The screenshots use demo classes.
@@ -42,4 +42,4 @@ xcodegen generate
 open Boardlight.xcodeproj   # then run the Boardlight scheme
 ```
 
-The first transcription downloads a speech model. To try sign-in, double-click `server/start-local.command` (needs PostgreSQL). Details: [server](server/README.md) · [progress](PROGRESS.md) · [spec](SPEC.md)
+The first transcription downloads a speech model. To run the server on your own Mac, double-click `server/start-local.command` (needs PostgreSQL). Details: [server](server/README.md) · [progress](PROGRESS.md) · [spec](SPEC.md)
