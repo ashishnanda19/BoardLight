@@ -128,3 +128,25 @@ Notes ready → pick 3 to 5 clips → save them as reel plans. Reels and the edi
 - The reel window ignores strokes shorter than 0.4 s, so a stray click doesn't drag it away.
 - An export is written to a hidden file and moved into place when complete. Quitting during an export stops it and leaves no partial file.
 - Clearing a reel's title removes its title card.
+
+## Milestone 7: Backend, plans and payments (test mode only)
+
+### Modules
+- `server/`: the existing AI endpoints plus sign-in, devices, credit ledger, checkout, webhooks, a scheduled credit job and the owner dashboard. FastAPI and PostgreSQL with plain SQL.
+- `Accounts` (new Swift module): talks to the server and keeps the session in the Keychain. Plans, upgrade sheet, credit meter and account panel read from it.
+
+### Decisions that would be expensive to change later (please check)
+- **An account is needed only for AI lectures.** Recording, captions, basic notes and reels work without one. The spec says both "no account" and "sign in by email"; this is how both hold.
+- **Paddle, not Lemon Squeezy**, outside India. Lemon Squeezy stopped taking new sellers on 16 November 2026 and stops processing payments on 31 March 2027 (https://docs.lemonsqueezy.com/migration). Razorpay for India.
+- **Sign-in:** an emailed link that opens the app (`boardlight://`). It only works on the Mac that asked for it.
+- **Credits are an append-only ledger.** Plan credits expire at the monthly reset, pack credits after 12 months. The soonest to expire is spent first.
+- **One credit per class**, covering notes and reels. Each of the two can be redone twice free, then 1 credit.
+- **The server never stores transcripts.** When the daily spending cap is reached, the Mac writes basic notes and you try AI again the next day, instead of a queue on the server.
+- **Creator gets 20 credits once and no monthly free credits**, as the plan table says.
+- **Offline, the app trusts the last answer from the server for 14 days**, so a paid user keeps 1080p without a connection.
+
+### Not being built (needs your call before going live)
+The plan cards promise these, and no milestone describes them: priority processing, notes templates, custom caption styles, the institute's logo on reels and notes, GST invoice details, and buying extra seats. The Batch API is also left out: no job exists that can wait.
+
+### Margin rule
+At the spec's $0.01 per class (and ₹90 to the dollar), two prices earn less than 5 times their AI cost: Pro yearly in rupees (₹2,499, about 3.8x) and Institute yearly in rupees (₹19,990, about 4.5x, a placeholder of mine). Free has no revenue, so its cost is bounded by the caps instead. Prices are unchanged until you decide.
