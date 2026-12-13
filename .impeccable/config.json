@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "hard-offset-shadow",
+        "value": "*",
+        "files": [
+          "website/**"
+        ],
+        "createdAt": "2026-12-13T06:45:48.993Z",
+        "reason": "Claude's call, not user-confirmed: specified by SPEC.md section 2 (Boardlight design system), which the download site mirrors: solid 4pt ink shadow with no blur is the app's signature look"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "website/**"
+        ],
+        "createdAt": "2026-12-13T06:45:49.009Z",
+        "reason": "Claude's call, not user-confirmed: specified by SPEC.md section 2 (Boardlight design system), which the download site mirrors: background token is #FFF4E3 cream"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "website/**"
+        ],
+        "createdAt": "2026-12-13T06:45:49.023Z",
+        "reason": "Claude's call, not user-confirmed: specified by SPEC.md section 2 (Boardlight design system), which the download site mirrors: body and UI font is Inter, paired with Bricolage Grotesque headings"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "*",
+        "files": [
+          "website/styles.css"
+        ],
+        "createdAt": "2026-12-13T06:45:49.036Z",
+        "reason": "Claude's call, not user-confirmed: specified by SPEC.md section 2 (Boardlight design system), which the download site mirrors: spring animation on the hard-shadow hover lift"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-13T06:45:49.049Z",
+        "reason": "Claude's call, not user-confirmed: false positive; chips are fixed 30px pills with vertically centred text and 12px side padding, and full-bleed sections inset their content with .wrap (min 24px each side), verified in 1440px and 390px renders"
+      }
+    ]
+  }
+}
