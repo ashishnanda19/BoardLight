@@ -87,3 +87,20 @@ A recorded class gets a transcript on this Mac: word timings, the three caption 
 - **Default model: large-v3 turbo** (606 MB download, once), the one that did better in the Milestone 2 smoke test. Accuracy on real classes is still unmeasured.
 - **Fillers and pauses are only marked.** "toh" and "so" are often real words; the list follows the spec and will over-mark.
 - **Found while building: WhisperKit's defaults lose Hindi speech.** Audio is split into pieces of at most 14 seconds (a piece can produce only 224 tokens), one language is chosen for the whole recording (per-piece detection produced Urdu script), and the repetition check is raised from 2.4 to 4.5 (correct Devanagari scores about 2.5). `boardlight-asr` uses the same code.
+
+## Milestone 5: Notes PDF
+
+### Flow
+Transcript ready → find board snapshots → split into sections → write headings and key points → `notes.pdf`. It starts by itself after transcription, runs in the same one-at-a-time queue, and can be cancelled.
+
+### Modules
+- `Snapshots`: samples the video twice a second as a small grey picture. A snapshot is taken when something new has appeared, the picture has held still for 3 s and the pen log shows no stroke for 3 s. A board is also kept if it is wiped or switched before that. Areas that move all the time (webcam) are ignored. Near-duplicates are removed.
+- `Sections`: about one section per 6 minutes (at most 10). Boundaries are chosen where the vocabulary changes, helped by pauses, finished boards and phrases like "next" or "ab".
+- `NotesExport`: `NotesProvider` with two implementations (on-device extractive, and the Boardlight server), and the PDF.
+- `server/`: the first piece of the Milestone 7 backend: one `POST /v1/notes` endpoint that calls Claude Haiku 5.5.
+
+### Decisions that would be expensive to change later
+- **Two new things in the class folder** (the spec lists neither): `notes.json`, the editable sections, and `snapshots/`, the board pictures. `notes.pdf` is always redrawn from these.
+- **Server: Python with FastAPI** (the spec allows this or Node). Milestone 7 builds accounts, credits and payments on it.
+- **The server has no accounts yet.** It listens only on this Mac and must not be deployed before Milestone 7, or anyone could spend your API credit. The app uses it only if its address is set by hand; otherwise notes are made on the device and no credit is taken.
+- **The PDF is drawn with Core Graphics and Core Text and shown with PDFKit**, so text stays selectable and long sections flow onto more pages.
