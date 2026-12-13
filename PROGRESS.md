@@ -1,6 +1,6 @@
 # Boardlight progress
 
-## Milestone 1: Front end and design system (done, waiting for approval)
+## Milestone 1: Front end and design system (done; approved 13 Dec 2026)
 
 ### What was built
 - **Project:** XcodeGen `project.yml` → `Boardlight.xcodeproj` (macOS 14+, Apple silicon, Hardened Runtime, no sandbox). Code lives in a local Swift package, `Packages/BoardlightKit`, with three modules so far:
@@ -43,3 +43,28 @@ Screenshots: `build/DerivedData/Build/Products/Debug/Boardlight.app/Contents/Mac
 - Light mode only (see Known limits).
 - Settings switches had wrong accessibility labels (Launch at login read "Output folder", the countdown read "Appearance", Webcam read "Default display", Burn captions read "Speed up silent writing"). Fixed.
 - Download website in `website/` (see `website/README.md`).
+
+## Milestone 2: Accuracy spike (tool ready; accuracy NOT yet measured)
+
+`test-audio/` did not exist, so per SPEC the tool is built and ready, and no accuracy claim is made.
+
+### What was built
+- `Transcription` package target: WhisperKit 1.1.1 wrapper, Hinglish-aware text normalisation, word error rate, and the SPEC gate (above 20% on more than a quarter of files).
+- `boardlight-asr` command-line tool: runs `openai_whisper-small` and `openai_whisper-large-v3-v20240930_626MB`, saves each transcript and a report in `<folder>/reports/`. Exit code 2 means both models failed the gate.
+- `test-audio/README.md`: how to add recordings. Everything else in that folder is ignored by git.
+
+### How to run
+```
+cd Packages/BoardlightKit
+swift run -c release boardlight-asr ../../test-audio        # --models a,b  --language hi  --out dir
+```
+Models (about 1.1 GB) download once to `~/Library/Application Support/Boardlight/models`.
+
+### How it was tested
+- 18 unit tests pass (6 new: normalisation, romanisation, lenient matching, error counting, gate).
+- Smoke test on two 6-7 second synthetic clips (macOS voices), language auto-detected: `large-v3 turbo` 0% (Hindi with English words) and 5.9% (English); `small` 45% and 5.9%. A `.mov` screen-style file, a file with no reference, an empty folder and a missing folder behave correctly. **These are synthetic, clean, tiny clips. They say nothing about accuracy on real classes.**
+
+### Known limits
+- Lenient scoring folds spelling variants with a few rules and a short word list; unlisted variants count as errors, and a few different words could fold together. Strict WER is shown next to it.
+- Stock Whisper writes Hindi in Devanagari. Roman Hinglish captions (Milestone 4) still need a decision: a Hinglish-tuned model converted to Core ML, or transliteration. The romaniser here is for scoring only and is not caption quality.
+- Filler words and pauses are not measured (Milestone 4).

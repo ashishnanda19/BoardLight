@@ -25,3 +25,23 @@ Every screen in SPEC.md section 3 exists, looks finished and is clickable with m
 - **Language mode:** Swift 5 language mode (tools version 5.10) on the installed Swift 6 compiler, to avoid strict-concurrency churn in AppKit/AVFoundation code later. We can move to Swift 6 mode per module later.
 - **Lecture storage (section 4.7):** the library will be a scan of lecture folders, each with a `meta.json`. In Milestone 1 the UI reads `MockLectureStore` directly; Milestone 3 puts a `LectureStore` protocol in front of it, with the folder scanner as the real implementation.
 - **Screenshot capture:** screenshots come from the window server (`CGWindowListCreateImage`, looked up at runtime because the current SDK marks it obsolete). `cacheDisplay` mis-draws SwiftUI shapes; minimal repro in `Tools/repro/snapshot-artifact.swift`. Debug tooling only, not shipped behaviour.
+
+## Milestone 2: Accuracy spike (command-line tool)
+
+Milestone 1's look was approved by the request to start this milestone (13 Dec 2026).
+
+### Goal
+A command-line tool that transcribes a folder of Hinglish lecture recordings on this Mac, reports word error rate (WER) per file against hand-corrected transcripts, and compares two Whisper model sizes.
+
+### Steps
+1. `Transcription` package target (reused by the app in Milestone 4): a WhisperKit wrapper, text normalisation, WER, and the 20% / one-quarter gate from SPEC.
+2. `boardlight-asr` executable target: reads `test-audio/`, runs both models, prints and saves a report, and writes each model's raw transcript so it can be corrected into a reference.
+3. Unit tests for WER, normalisation and the gate.
+4. Smoke test with synthetic speech (macOS voices). This checks the pipeline only; it is not an accuracy result.
+
+### Decisions that would be expensive to change later (please check)
+- **WhisperKit (argmaxinc/WhisperKit 1.x) is the engine**, as SPEC says. whisper.cpp is only the fallback if real recordings fail the gate.
+- **Models compared:** `small` and `large-v3 turbo` (quantised). Small is the fast option, turbo the accurate one that still suits an 8 GB Mac.
+- **How WER handles Hinglish:** speech in Hinglish can be written in Devanagari or Roman letters, with many Roman spellings. Two numbers are reported. *Strict* compares words as written (ignoring case and punctuation). *Lenient* converts Devanagari to Roman and folds common spelling variants, so "nahin"/"nahi" or "achha"/"acha" do not count as errors. The 20% gate uses the lenient number. An English technical word that comes back in Devanagari ("रिकर्शन" for "recursion") still counts as an error, because SPEC requires those words in Latin letters.
+- **Language is auto-detected by default.** In the smoke test, forcing Hindi made `large-v3 turbo` return nothing at all for English speech. `--language hi` is still available to compare on real lectures.
+- **Roman Hinglish captions are not solved by this milestone.** Stock Whisper writes Hindi in Devanagari. Producing the Roman Hinglish script (Milestone 4) needs either a Hinglish-tuned Whisper model converted to Core ML or a transliteration step. The spike's results decide which.

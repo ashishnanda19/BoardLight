@@ -9,6 +9,11 @@ let package = Package(
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
         .library(name: "Library", targets: ["Library"]),
         .library(name: "UI", targets: ["UI"]),
+        .library(name: "Transcription", targets: ["Transcription"]),
+        .executable(name: "boardlight-asr", targets: ["boardlight-asr"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/argmaxinc/WhisperKit.git", exact: "1.1.1"),
     ],
     targets: [
         .target(
@@ -23,6 +28,12 @@ let package = Package(
             name: "UI",
             dependencies: ["DesignSystem", "Library"]
         ),
+        .target(
+            name: "Transcription",
+            dependencies: [.product(name: "WhisperKit", package: "WhisperKit")]
+        ),
+        .executableTarget(name: "boardlight-asr", dependencies: ["Transcription"]),
+        .testTarget(name: "TranscriptionTests", dependencies: ["Transcription"]),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
         .testTarget(name: "LibraryTests", dependencies: ["Library"]),
     ]
