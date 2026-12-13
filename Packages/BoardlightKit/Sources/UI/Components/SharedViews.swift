@@ -71,6 +71,7 @@ struct CreditMeter: View {
     var body: some View {
         let account = store.account
         let plan = store.prices.plan(account.plan)
+        let signedOut = model.usesRealAccount && !account.isSignedIn
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack {
                 Text("\(plan.name) plan").textStyle(.smallSemibold).foregroundStyle(Palette.ink)
@@ -78,20 +79,33 @@ struct CreditMeter: View {
                 Button(account.plan == .free ? "Upgrade" : "Plans") { model.showPlans() }
                     .buttonStyle(.inlineLink)
             }
-            Text(label(plan: plan))
-                .textStyle(.caption)
-                .foregroundStyle(Palette.muted)
-            HStack(spacing: Space.xs) {
-                Text("\(account.creditsLeft) of \(account.creditsTotal)")
-                    .textStyle(.smallSemibold)
-                    .foregroundStyle(account.isLow ? Palette.danger : Palette.ink)
-                    .fixedSize()
-                ThinProgressBar(value: Double(account.creditsLeft) / Double(max(account.creditsTotal, 1)), tint: account.isLow ? Palette.danger : Palette.accent)
+            if signedOut {
+                Text(unsignedLabel).textStyle(.caption).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if model.hasServer && !model.hasSession {
+                    Button("Sign in") { model.showAccount() }.buttonStyle(.inlineLink)
+                }
+            } else {
+                Text(label(plan: plan))
+                    .textStyle(.caption)
+                    .foregroundStyle(Palette.muted)
+                HStack(spacing: Space.xs) {
+                    Text("\(account.creditsLeft) of \(account.creditsTotal)")
+                        .textStyle(.smallSemibold)
+                        .foregroundStyle(account.isLow ? Palette.danger : Palette.ink)
+                        .fixedSize()
+                    ThinProgressBar(value: Double(account.creditsLeft) / Double(max(account.creditsTotal, 1)), tint: account.isLow ? Palette.danger : Palette.accent)
+                }
             }
         }
         .padding(Space.sm)
         .inkBordered(fill: Palette.surface, cornerRadius: Radius.inner)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var unsignedLabel: String {
+        if model.hasSession { return "Your plan can't be checked: the server isn't answering." }
+        return model.hasServer ? "Sign in for 3 free AI lectures a month." : "Notes are made on your Mac."
     }
 
     private func label(plan: PlanConfig) -> String {

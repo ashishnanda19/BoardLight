@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
         .library(name: "Library", targets: ["Library"]),
+        .library(name: "Accounts", targets: ["Accounts"]),
         .library(name: "UI", targets: ["UI"]),
         .library(name: "Capture", targets: ["Capture"]),
         .library(name: "EventLog", targets: ["EventLog"]),
@@ -31,8 +32,10 @@ let package = Package(
         ),
         .target(
             name: "UI",
-            dependencies: ["DesignSystem", "Library", "Capture", "ReelRenderer"]
+            dependencies: ["DesignSystem", "Library", "Accounts", "Capture", "ReelRenderer"]
         ),
+        .target(name: "Accounts", dependencies: ["Library"]),
+        .testTarget(name: "AccountsTests", dependencies: ["Accounts", "Library"]),
         .target(name: "EventLog"),
         .target(name: "Capture", dependencies: ["EventLog"]),
         .target(name: "Snapshots", dependencies: ["EventLog"]),
@@ -45,7 +48,7 @@ let package = Package(
         .target(name: "ReelPicker", dependencies: ["EventLog", "Library", "ReelRenderer", "Sections"]),
         .testTarget(name: "ReelPickerTests", dependencies: ["ReelPicker", "ReelRenderer", "EventLog", "Library"]),
         .testTarget(name: "EventLogTests", dependencies: ["EventLog"]),
-        .testTarget(name: "UITests", dependencies: ["UI", "Library", "Capture"]),
+        .testTarget(name: "UITests", dependencies: ["UI", "Library", "Capture", "Accounts"]),
         .testTarget(name: "CaptureTests", dependencies: ["Capture", "EventLog"]),
         .target(
             name: "Transcription",

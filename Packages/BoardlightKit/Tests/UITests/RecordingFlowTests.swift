@@ -46,14 +46,20 @@ private struct FakeTranscriber: TranscriptionService {
 /// Writes notes.json without looking at any video.
 private struct FakeNotes: NotesService {
     var fails = false
+    var aiSkipped: String?
+    var asked = Asked()
 
-    func makeNotes(folder: URL, meta: LectureMeta, transcript: Transcript,
+    final class Asked: @unchecked Sendable { var basicOnly: [Bool] = [] }
+
+    func makeNotes(folder: URL, meta: LectureMeta, transcript: Transcript, basicOnly: Bool,
                    progress: @escaping @Sendable (TranscriptionStage) -> Void) async throws -> NotesDocument {
         if fails { throw CocoaError(.fileReadUnknown) }
+        asked.basicOnly.append(basicOnly)
         progress(.writingNotes)
-        let notes = NotesDocument(mode: .basic, script: meta.script, sections: [
+        var notes = NotesDocument(mode: .basic, script: meta.script, sections: [
             NotesSection(heading: "Namaste", keyPoints: ["Hello"], start: 0, end: meta.duration, topic: .empty),
         ], pageCount: 2)
+        notes.aiSkipped = basicOnly ? nil : aiSkipped
         try notes.write(to: folder)
         return notes
     }
@@ -354,6 +360,28 @@ final class RecordingFlowTests: XCTestCase {
         print("LIVE export:", files)
         XCTAssertTrue(files.contains("Full class.mp4") && files.contains("Full class.srt") && files.contains("Notes.pdf"), "\(files)")
         XCTAssertGreaterThanOrEqual(files.filter { $0.hasPrefix("0") }.count, 3, "\(files)")
+    }
+
+    func testTheReasonClaudeWasNotUsedIsSaid() async throws {
+        let notes = FakeNotes(aiSkipped: "AI notes are paused until tomorrow.")
+        let model = makeModel(transcriber: FakeTranscriber(), notes: notes)
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.toast?.text.contains("paused until tomorrow") == true)
+    }
+
+    func testAskingForBasicNotesKeepsThatRunOnTheMac() async throws {
+        let notes = FakeNotes()
+        let model = makeModel(transcriber: FakeTranscriber(), notes: notes)
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: notes.asked.basicOnly == [false])
+        let id = try XCTUnwrap(model.store.lectures.first?.id)
+        try await wait(until: model.jobs[id] == nil)
+        model.requestNotes(id, basicOnly: true)
+        try await wait(until: notes.asked.basicOnly == [false, true])
     }
 
     func testNotesThatFailSayWhyAndCanBeRetried() async throws {

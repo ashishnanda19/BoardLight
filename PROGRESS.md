@@ -197,3 +197,34 @@ Record or open a class. Reels follow the notes by themselves; classes under a mi
 - Exporting while recording may affect the recording.
 - The free-plan watermark and 720p follow the sample account until Milestone 7.
 
+
+## Milestone 7: Backend, plans and payments (built in test mode; stopped for review)
+
+### What was built
+- `server/`: sign-in by emailed link (2 Macs at once), an append-only credit ledger, one credit per class, limits per account and per Mac, a daily spending cap with an email alert, Razorpay and Paddle checkout and webhooks, a daily credit job and the owner dashboard. PostgreSQL.
+- App: sign-in, plans, buying, cancelling, the credit meter, the upgrade sheet, the account panel and Institute teachers now use the server. Without a server, the app says so and works as Free with basic notes. Sample data stays a mock.
+
+### How to run
+See `server/README.md`, which also lists what to set up in Razorpay and Paddle.
+
+### Test results
+- Server: 61 pass, 2 expected failures (the margin rule below).
+- App: 126 pass, 10 skipped (they need a real recording, model, server or recording permission).
+- The app's client against the real server and database with a stand-in Claude: notes, reels and account agree.
+- End to end, once with Razorpay events and once with Paddle events: buy Pro, process a class (1 credit), use all 60, get refused, buy a pack, carry on, cancel. The providers are stand-ins; their webhooks are signed the way the real ones are.
+- Owner dashboard with made-up data: `screenshots/owner-dashboard-test-data.png`.
+
+### Margin rule (your call)
+At $0.01 per class and ₹90 to the dollar, Pro yearly in rupees (₹2,499) earns about 3.8x its AI cost and Institute yearly (₹19,990, a placeholder) about 4.5x. The spec asks for 5x. ₹3,320 and ₹22,130 or more would pass. These two tests are marked as expected failures until you decide. The real cost per class is unmeasured, because there is no API key yet.
+
+### Not tested yet
+- Anything against Razorpay, Paddle, a real email server or Claude. No account or key exists yet.
+- A deployed server. Nothing is deployed, and the app has no server address built in.
+- Signing in from a real email link, and the new screens by hand.
+
+### Known limits
+- The plan cards promise priority processing, notes templates, custom caption styles, the institute's logo, GST invoice details and extra seats. None are built. Build them or remove the lines before selling.
+- At the daily cap, the Mac writes basic notes; nothing queues on the server.
+- Redoing notes or reels more than twice costs a credit, and the app doesn't warn first.
+- Razorpay has no billing page, so changing a card goes through Razorpay's own emails.
+- After the app is replaced, macOS may ask again for permissions and for access to the saved sign-in, until the app is signed with your Apple ID.

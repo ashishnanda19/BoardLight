@@ -379,8 +379,17 @@ private struct LicenceRow: View {
 struct AccountPanel: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject var store: LectureStore
+    @State private var confirmingCancel = false
 
     var body: some View {
+        if model.usesRealAccount && !store.account.isSignedIn {
+            SignInPanel()
+        } else {
+            signedIn
+        }
+    }
+
+    @ViewBuilder private var signedIn: some View {
         let account = store.account
         let plan = store.prices.plan(account.plan)
         VStack(alignment: .leading, spacing: 0) {
@@ -404,8 +413,8 @@ struct AccountPanel: View {
             .padding(.bottom, Space.lg)
 
             SettingsGroup("Plan") {
-                SettingRow("Renews", detail: renewalDetail(account, plan: plan)) {
-                    Text(account.renewalDate.map(Format.longDate) ?? "Never").textStyle(.bodySemibold).foregroundStyle(Palette.ink)
+                SettingRow(account.endsAt == nil ? "Renews" : "Ends", detail: renewalDetail(account, plan: plan)) {
+                    Text((account.endsAt ?? account.renewalDate).map(Format.longDate) ?? "Never").textStyle(.bodySemibold).foregroundStyle(Palette.ink)
                 }
                 RowDivider()
                 SettingRow("AI lecture credits", detail: plan.creditsPeriod == .month ? "Resets on your renewal date. No automatic overage charges." : "Included once with your licence. Top up any time.") {
@@ -417,27 +426,64 @@ struct AccountPanel: View {
                 }
                 if account.plan == .institute {
                     RowDivider()
-                    SettingRow("Teacher seats", detail: "Extra seats \(store.currency.format(store.currency == .inr ? plan.extraSeat?.inr ?? 349 : plan.extraSeat?.usd ?? 7))/month") {
+                    SettingRow("Teacher seats", detail: model.usesRealAccount ? "You and up to \(plan.seats - 1) more teachers share the credits." : "Extra seats \(store.currency.format(store.currency == .inr ? plan.extraSeat?.inr ?? 349 : plan.extraSeat?.usd ?? 7))/month") {
                         Text("\(account.seatsUsed) of \(plan.seats) used").textStyle(.bodySemibold).foregroundStyle(Palette.ink)
                     }
                 }
             }
+            if model.usesRealAccount, account.plan == .institute, account.billing != nil {
+                TeachersGroup(members: account.members, seats: plan.seats)
+            }
             SettingsGroup("Billing") {
-                SettingRow("Manage billing", detail: "Change your card or UPI, download invoices, or cancel. Opens in your browser.") {
-                    SecondaryButton("Manage billing", systemImage: "arrow.up.right.square", size: .small) {
+                billingRows(account)
+            }
+            PrivacyNote(text: "Payments are handled by Razorpay in India and by our merchant of record elsewhere. Boardlight never sees your card or UPI details.")
+        }
+        .confirmationDialog("Cancel your subscription?", isPresented: $confirmingCancel) {
+            Button("Cancel subscription", role: .destructive) { Task { await model.cancelSubscription() } }
+            Button("Keep it", role: .cancel) {}
+        } message: {
+            Text("You keep your plan until the time you have paid for ends. Your classes, notes and reels stay.")
+        }
+    }
+
+    @ViewBuilder private func billingRows(_ account: Account) -> some View {
+        // Razorpay has no billing page of its own, so cancelling is here instead.
+        if !model.usesRealAccount || account.billing == "paddle" {
+            SettingRow("Manage billing", detail: "Change your card, download invoices, or cancel. Opens in your browser.") {
+                SecondaryButton("Manage billing", systemImage: "arrow.up.right.square", size: .small) {
+                    if model.usesRealAccount {
+                        Task { await model.openBillingPortal() }
+                    } else {
                         model.show("Opening the billing portal in your browser…", kind: .info)
                     }
                 }
-                RowDivider()
-                SettingRow("Restore purchase", detail: "Already bought Creator on another Mac? Your licence works on 2 Macs at once.") {
-                    SecondaryButton("Restore", size: .small) { model.show("Licence restored", kind: .success) }
-                }
-                RowDivider()
-                SettingRow("Sign out", detail: "Your lectures stay on this Mac.") {
-                    SecondaryButton("Sign out", size: .small, tone: .danger) {}
+            }
+            RowDivider()
+        }
+        if model.usesRealAccount, account.billing != nil, account.endsAt == nil {
+            SettingRow("Cancel subscription", detail: "Stops the next payment. Your plan lasts until the paid time ends.") {
+                SecondaryButton("Cancel", size: .small, tone: .danger) { confirmingCancel = true }
+            }
+            RowDivider()
+        }
+        SettingRow("Restore purchase", detail: "Already bought Creator on another Mac? Your licence works on 2 Macs at once.") {
+            SecondaryButton("Restore", size: .small) {
+                if model.usesRealAccount {
+                    Task {
+                        await model.refreshAccount()
+                        model.show("Your account is up to date.", kind: .info)
+                    }
+                } else {
+                    model.show("Licence restored", kind: .success)
                 }
             }
-            PrivacyNote(text: "Payments are handled by Razorpay in India and by our merchant of record elsewhere. Boardlight never sees your card or UPI details.")
+        }
+        RowDivider()
+        SettingRow("Sign out", detail: "Your lectures stay on this Mac.") {
+            SecondaryButton("Sign out", size: .small, tone: .danger) {
+                if model.usesRealAccount { Task { await model.signOut() } }
+            }
         }
     }
 
@@ -454,6 +500,115 @@ struct AccountPanel: View {
         case .free: "Free credits refresh every month."
         case .once: "One-time licence. Yours forever."
         case .subscription: "Billed \(account.period == .yearly ? "yearly" : "monthly"). Cancel any time."
+        }
+    }
+}
+
+// MARK: - Sign-in
+
+/// Shown until somebody signs in. Nothing but AI notes and buying needs it.
+private struct SignInPanel: View {
+    @EnvironmentObject var model: AppModel
+    @State private var email = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: Space.md) {
+                Text(model.hasSession ? "Can't reach the server" : "Sign in for AI notes").textStyle(.h2).foregroundStyle(Palette.ink)
+                Text(explanation).textStyle(.body).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                if model.hasSession {
+                    HStack(spacing: Space.sm) {
+                        PrimaryButton("Try again") { Task { await model.refreshAccount() } }
+                        SecondaryButton("Sign out") { Task { await model.signOut() } }
+                    }
+                } else if model.hasServer {
+                    signInControls
+                }
+            }
+            .padding(Space.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .inkBordered(fill: Palette.surface, cornerRadius: Radius.panel)
+            .hardShadow(cornerRadius: Radius.panel)
+            .padding(.bottom, Space.lg)
+            PrivacyNote(text: "Your email is used to keep your plan and credits. For AI notes, only the transcript text of a lecture is sent, never your video or audio.")
+        }
+    }
+
+    private var explanation: String {
+        if model.hasSession { return "You're signed in. Your plan and AI notes return when the server answers." }
+        guard model.hasServer else {
+            return "Sign-in isn't available yet: there is no Boardlight server. Recording, captions, reels and basic notes all work without it."
+        }
+        return "3 AI lectures a month are free. Recording, captions, reels and basic notes need no account."
+    }
+
+    @ViewBuilder private var signInControls: some View {
+        HStack(spacing: Space.sm) {
+            TextField("", text: $email, prompt: Text(verbatim: "you@example.com"))
+                .textFieldStyle(.ink)
+                .frame(maxWidth: 300)
+                .onSubmit(send)
+                .accessibilityLabel("Email address")
+            PrimaryButton("Email me a link", action: send)
+                .disabled(email.isEmpty || model.signIn == .working)
+        }
+        switch model.signIn {
+        case .idle:
+            EmptyView()
+        case .working:
+            ProgressView().controlSize(.small)
+        case .sent(let address):
+            Text("Check \(address). Open the link on this Mac within 15 minutes.")
+                .textStyle(.bodySemibold).foregroundStyle(Palette.ink)
+        case .chooseMac(let token, let macs):
+            Text("You're already signed in on 2 Macs. Sign one out to use this one:")
+                .textStyle(.bodySemibold).foregroundStyle(Palette.ink)
+            ForEach(macs) { mac in
+                SecondaryButton("Sign out \(mac.name)", size: .small) {
+                    Task { await model.finishSignIn(token: token, replacing: mac.id) }
+                }
+            }
+        case .failed(let message):
+            Text(message).textStyle(.small).foregroundStyle(Palette.danger)
+        }
+    }
+
+    private func send() {
+        Task { await model.sendSignInLink(to: email) }
+    }
+}
+
+/// The owner of an Institute plan adds the teachers who share it.
+private struct TeachersGroup: View {
+    @EnvironmentObject var model: AppModel
+    let members: [String]
+    let seats: Int
+    @State private var email = ""
+
+    var body: some View {
+        SettingsGroup("Teachers") {
+            ForEach(members, id: \.self) { member in
+                SettingRow(member, detail: "Signs in with this address.") {
+                    SecondaryButton("Remove", size: .small, tone: .danger) {
+                        Task { await model.setMember(member, remove: true) }
+                    }
+                }
+                RowDivider()
+            }
+            SettingRow("Add a teacher", detail: members.count + 1 >= seats ? "All \(seats) seats are taken." : "They sign in with this address to share your credits.") {
+                HStack(spacing: Space.xs) {
+                    TextField("", text: $email, prompt: Text(verbatim: "teacher@example.com"))
+                        .textFieldStyle(.ink)
+                        .frame(width: 220)
+                        .accessibilityLabel("Teacher's email address")
+                    SecondaryButton("Add", size: .small) {
+                        Task {
+                            if await model.setMember(email, remove: false) { email = "" }
+                        }
+                    }
+                    .disabled(email.isEmpty || members.count + 1 >= seats)
+                }
+            }
         }
     }
 }

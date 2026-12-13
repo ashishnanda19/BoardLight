@@ -24,9 +24,22 @@ extension AppModel {
     public func requestEnglish(_ id: UUID) { enqueue(.english, for: id) }
 
     /// Makes (or remakes) the notes, making the transcript first if there isn't one.
-    public func requestNotes(_ id: UUID) {
+    public func requestNotes(_ id: UUID, basicOnly: Bool = false) {
         guard let lecture = store.lecture(id), notesService != nil else { return }
+        if basicOnly { basicOnlyJobs.insert(id) } else { basicOnlyJobs.remove(id) }
         enqueue(lecture.isTranscribed ? .notes : .transcript, for: id)
+    }
+
+    /// Notes the user asked for. Without credits for a class Claude hasn't written yet, offer
+    /// the choices instead of starting (SPEC 3.8).
+    public func askForNotes(_ id: UUID) {
+        let writtenByClaude = store.lecture(id)?.folder.flatMap(NotesDocument.read(from:))?.mode == .ai
+        if hasSession, store.account.isOut, !basicNotesOnly, !writtenByClaude {
+            upgradeLecture = id
+            showUpgradeSheet = true
+        } else {
+            requestNotes(id)
+        }
     }
 
     /// Picks reels, or more of them.
@@ -76,6 +89,9 @@ extension AppModel {
                 try await run(job.kind, folder: folder, movie: movie, model: model, progress: progress)
                 jobs[id] = nil
                 reloadLibrary()
+                if job.kind == .notes, let reason = store.lecture(id)?.folder.flatMap(NotesDocument.read(from:))?.aiSkipped {
+                    show("AI notes weren't used: \(reason) Basic notes are ready.", kind: .info)
+                }
                 let title = store.lecture(id)?.title ?? lecture.title
                 switch job.kind {
                 case .notes:
@@ -96,6 +112,8 @@ extension AppModel {
                 // A cancelled job has already been removed.
                 if !Task.isCancelled { jobs[id] = TranscriptionJob(kind: job.kind, state: .failed(error.localizedDescription)) }
             }
+            // Credits may have been used.
+            if job.kind == .notes || job.kind == .reels { Task { await refreshAccount() } }
             runningJob = nil
             startNextJob()
         }
@@ -108,7 +126,9 @@ extension AppModel {
             guard let notesService, let meta = LectureFolders.meta(in: folder), let transcript = Transcript.read(from: folder) else {
                 throw CocoaError(.fileNoSuchFile)
             }
-            _ = try await notesService.makeNotes(folder: folder, meta: meta, transcript: transcript, progress: progress)
+            let id = meta.id
+            _ = try await notesService.makeNotes(folder: folder, meta: meta, transcript: transcript,
+                                                 basicOnly: basicOnlyJobs.remove(id) != nil, progress: progress)
             return
         }
         if kind == .reels {

@@ -94,7 +94,7 @@ struct WelcomeStep: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Space.xs) {
                     Image(systemName: "lock.shield").font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.ink)
-                    Text("Runs on your Mac. No telemetry, no account needed.").textStyle(.smallMedium).foregroundStyle(Palette.ink)
+                    Text("Runs on your Mac. No telemetry. An account is only for AI notes.").textStyle(.smallMedium).foregroundStyle(Palette.ink)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

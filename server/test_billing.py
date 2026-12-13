@@ -6,6 +6,7 @@ import uuid
 import pytest
 
 import accounts
+import dashboard
 import jobs
 from conftest import Mac
 from db import connect, one, rows
@@ -353,6 +354,10 @@ def test_the_dashboard_needs_the_owners_password(client, teacher, claude, provid
     page = client.get("/owner", auth=("owner", "open sesame"))
     assert page.status_code == 200
     assert "teacher@example.com" in page.text and "$3.32" in page.text  # ₹299 at ₹90
+
+
+def test_the_dashboard_writes_losses_with_the_sign_first():
+    assert dashboard.money(-0.0036) == "-$0.0036" and dashboard.money(0) == "$0.00" and dashboard.money(-12.5) == "-$12.50"
 
 
 def test_the_dashboard_escapes_what_users_typed(client, mail, claude, monkeypatch):

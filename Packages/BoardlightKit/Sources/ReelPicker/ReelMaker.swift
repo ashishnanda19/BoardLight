@@ -19,10 +19,10 @@ public enum ReelError: LocalizedError {
 
 /// Chooses a class's reels and saves them with a still for each.
 public struct ReelMaker: ReelService {
-    /// The Boardlight server, when one has been set. Without it the Mac chooses.
-    let server: @Sendable () -> URL?
+    /// The Boardlight server, when someone is signed in. Without it the Mac chooses.
+    let server: @Sendable () -> ServerAccess?
 
-    public init(server: @escaping @Sendable () -> URL? = { nil }) {
+    public init(server: @escaping @Sendable () -> ServerAccess? = { nil }) {
         self.server = server
     }
 
@@ -39,10 +39,10 @@ public struct ReelMaker: ReelService {
         progress(0.1)
         let taken = document.clips.map { $0.start...max($0.start, $0.end) }
         var choices: [Choice] = []
-        if let base = server() {
+        if let access = server() {
             do {
                 // Claude is asked for spares, since some answers may repeat what is already picked.
-                let answer = try await ServerReelPicker(base: base)
+                let answer = try await ServerReelPicker(access: access, lecture: meta.id)
                     .choose(sentences, title: meta.title, script: meta.script, count: min(8, count + taken.count))
                 choices = ServerReelPicker.usable(answer, in: sentences, count: count, avoiding: taken)
             } catch {

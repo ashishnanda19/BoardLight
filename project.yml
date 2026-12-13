@@ -27,6 +27,8 @@ targets:
       - package: BoardlightKit
         product: Library
       - package: BoardlightKit
+        product: Accounts
+      - package: BoardlightKit
         product: UI
       - package: BoardlightKit
         product: Capture
@@ -51,6 +53,9 @@ targets:
         NSHumanReadableCopyright: "Copyright © 2026 Boardlight"
         NSMicrophoneUsageDescription: "Boardlight records your voice while you teach so it can write captions, notes and reels."
         NSCameraUsageDescription: "Boardlight can add your webcam to a recording if you turn it on."
+        CFBundleURLTypes:
+          - CFBundleURLName: app.boardlight.mac.signin
+            CFBundleURLSchemes: [boardlight]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.boardlight.mac

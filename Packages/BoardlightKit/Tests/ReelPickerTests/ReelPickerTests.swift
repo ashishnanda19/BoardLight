@@ -86,14 +86,16 @@ final class LiveReelTests: XCTestCase {
     }
 }
 
-/// Against a running server (`BOARDLIGHT_NOTES_SERVER=http://127.0.0.1:8787`).
+/// Against a running server and a signed-in session (see LiveServerNotesTests).
 final class LiveServerReelTests: XCTestCase {
     func testTheAppAndServerAgreeOnTheFormat() async throws {
-        guard let address = ProcessInfo.processInfo.environment["BOARDLIGHT_NOTES_SERVER"], let url = URL(string: address) else {
-            throw XCTSkip("set BOARDLIGHT_NOTES_SERVER")
+        let environment = ProcessInfo.processInfo.environment
+        guard let url = environment["BOARDLIGHT_NOTES_SERVER"].flatMap(URL.init(string:)),
+              let session = environment["BOARDLIGHT_SESSION"] else {
+            throw XCTSkip("set BOARDLIGHT_NOTES_SERVER and BOARDLIGHT_SESSION")
         }
         let sentences = Sentence.split(talk(12))
-        let choices = try await ServerReelPicker(base: url).choose(sentences, title: "DSA", script: .hinglish, count: 3)
+        let choices = try await ServerReelPicker(access: ServerAccess(url: url, session: session), lecture: UUID()).choose(sentences, title: "DSA", script: .hinglish, count: 3)
         XCTAssertEqual(choices, [Choice(first: 0, last: 11, title: "Base case")])
     }
 }

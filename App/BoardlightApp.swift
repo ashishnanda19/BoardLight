@@ -1,3 +1,4 @@
+import Accounts
 import Capture
 import Combine
 import DesignSystem
@@ -14,14 +15,13 @@ struct BoardlightApp: App {
     @StateObject private var model: AppModel
 
     init() {
-        // The server is only used if its address has been set by hand (server/README.md), and
-        // never when "Use basic notes only" is on.
-        let server: @Sendable () -> URL? = {
-            if UserDefaults.standard.bool(forKey: "basicNotesOnly") { return nil }
-            return UserDefaults.standard.string(forKey: "notesServerURL").flatMap(URL.init(string:))
+        // Claude is only asked when someone is signed in, and never when "Use basic notes only" is on.
+        let accounts = AccountClient.live()
+        let server: @Sendable () -> ServerAccess? = {
+            UserDefaults.standard.bool(forKey: "basicNotesOnly") ? nil : accounts.access
         }
         let model = AppModel(engine: LiveRecordingEngine(), transcriber: WhisperService(), notes: NotesMaker(server: server),
-                             reels: ReelMaker(server: server))
+                             reels: ReelMaker(server: server), accounts: accounts)
         _model = StateObject(wrappedValue: model)
         AppDelegate.sharedModel = model
     }
@@ -183,12 +183,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    /// Class folders and permissions may have changed while the user was elsewhere.
+    /// Class folders, permissions and the plan may have changed while the user was elsewhere,
+    /// for instance after paying in the browser.
     func applicationDidBecomeActive(_ notification: Notification) {
         MainActor.assumeIsolated {
             guard let model = Self.sharedModel else { return }
             model.refreshPermissions()
             if model.phase == .idle { model.reloadLibrary() }
+            Task { @MainActor in
+                await model.loadPrices()
+                await model.refreshAccount()
+            }
+        }
+    }
+
+    /// The link in a sign-in email.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated {
+            guard let model = Self.sharedModel else { return }
+            for url in urls { Task { @MainActor in await model.open(url) } }
         }
     }
 

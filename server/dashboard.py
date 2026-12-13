@@ -49,6 +49,12 @@ def figures(db, days: int) -> dict:
     return {"days": days, "plans": plans, "users": users, "today": credits.spent_today(db), "cap": daily_spend_cap()}
 
 
+def money(value: float) -> str:
+    """Cents, or four places when the amount is under a cent."""
+    places = 4 if 0 < abs(value) < 0.01 else 2
+    return f"{'-' if value < 0 else ''}${abs(value):.{places}f}"
+
+
 def table(headings: list[str], lines: list[list[str]]) -> str:
     head = "".join(f"<th>{h}</th>" for h in headings)
     body = "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in line) + "</tr>" for line in lines)
@@ -60,12 +66,12 @@ def render(data: dict) -> str:
     total = {key: sum(p[key] for p in plans.values()) for key in ("revenue", "fees", "ai")}
     margin = total["revenue"] - total["fees"] - total["ai"]
     by_plan = [[name.capitalize() if name != "pack" else "Credit packs", str(p["payments"]), f"${p['revenue']:.2f}",
-                f"${p['fees']:.2f}", str(p["jobs"]), f"${p['ai']:.4f}", f"${p['revenue'] - p['fees'] - p['ai']:.2f}"]
+                f"${p['fees']:.2f}", str(p["jobs"]), f"${p['ai']:.4f}", money(p['revenue'] - p['fees'] - p['ai'])]
                for name, p in plans.items()]
     by_user = [[u["email"], str(u["jobs"]), f"${float(u['cost']):.4f}", f"${float(u['paid']):.2f}"] for u in data["users"]]
     cards = "".join(f"<div class=card><span>{label}</span><b>{value}</b></div>" for label, value in (
         ("Revenue", f"${total['revenue']:.2f}"), ("Payment fees", f"${total['fees']:.2f}"),
-        ("AI cost", f"${total['ai']:.4f}"), ("Margin", f"${margin:.2f}"),
+        ("AI cost", f"${total['ai']:.4f}"), ("Margin", money(margin)),
         ("AI spend today", f"${data['today']:.4f} of ${data['cap']:.2f}")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Boardlight owner dashboard</title>
@@ -75,7 +81,8 @@ border-radius:12px;background:#fff;padding:.7rem 1rem}}.card span{{display:block
 .scroll{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;background:#fff}}th,td{{border-bottom:1px solid #ddd;
 padding:.45rem .7rem;text-align:right;white-space:nowrap}}th:first-child,td:first-child{{text-align:left}}</style></head>
 <body><h1>Owner dashboard</h1><p>Last {data['days']} days, in US dollars at ₹{INR_PER_USD:.0f} to the dollar.
-Payment fees are estimates. Refunded payments are left out.</p><div class=cards>{cards}</div>
+Payment fees are estimates. Refunded payments are left out. AI cost is counted under the plan the user was on,
+so classes paid for with a credit pack show under that plan, not under Credit packs.</p><div class=cards>{cards}</div>
 <h2>By plan</h2><div class=scroll>{table(["Plan", "Payments", "Revenue", "Fees", "AI jobs", "AI cost", "Margin"], by_plan)}</div>
 <h2>Top users by AI cost</h2><div class=scroll>{table(["Email", "AI jobs", "AI cost", "Paid"], by_user)}</div>
 </body></html>"""

@@ -53,7 +53,7 @@ struct RecordedNotesTab: View {
                 Text(message).textStyle(.body).foregroundStyle(Palette.muted)
                 PrimaryButton("Try again") {
                     model.cancelTranscription(lecture.id)
-                    model.requestNotes(lecture.id)
+                    model.askForNotes(lecture.id)
                 }
             } else {
                 Text("No notes yet").textStyle(.h3).foregroundStyle(Palette.ink)
@@ -61,7 +61,7 @@ struct RecordedNotesTab: View {
                      ? "Boardlight picks the board pictures and writes sections from your class, on this Mac."
                      : "Boardlight first writes down what was said, then makes the notes. Both happen on this Mac.")
                     .textStyle(.body).foregroundStyle(Palette.muted)
-                PrimaryButton("Make notes", systemImage: "doc.text") { model.requestNotes(lecture.id) }
+                PrimaryButton("Make notes", systemImage: "doc.text") { model.askForNotes(lecture.id) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -141,7 +141,7 @@ struct RecordedNotesTab: View {
             .padding(Space.md)
         }
         .confirmationDialog("Make these notes again?", isPresented: $confirmingRegenerate) {
-            Button("Make them again") { model.requestNotes(lecture.id) }
+            Button("Make them again") { model.askForNotes(lecture.id) }
         } message: {
             Text("Any headings and key points you edited will be replaced.")
         }

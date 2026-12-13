@@ -150,3 +150,10 @@ The plan cards promise these, and no milestone describes them: priority processi
 
 ### Margin rule
 At the spec's $0.01 per class (and ₹90 to the dollar), two prices earn less than 5 times their AI cost: Pro yearly in rupees (₹2,499, about 3.8x) and Institute yearly in rupees (₹19,990, about 4.5x, a placeholder of mine). Free has no revenue, so its cost is bounded by the caps instead. Prices are unchanged until you decide.
+
+### Decided while building
+- The month's free credits count only while the account is on Free, so Pro shows 60, not 63.
+- One free month per Mac as well as per account, so new email addresses don't bring new credits.
+- A session renews each time it is used and ends after 180 idle days.
+- AI notes that Claude already wrote are never replaced by basic ones because the server failed.
+- A subscription month is only granted when at least two days of it are paid for.

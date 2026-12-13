@@ -106,10 +106,11 @@ final class NotesMakerTests: XCTestCase {
         try await writeBoardMovie(to: folder.appending(path: "original.mov"), seconds: 30,
                                   changes: [(2, [(60, 60, 300, 30)], false), (16, [(60, 200, 200, 30)], true)])
         let transcript = Transcript(model: "test", words: [.hinglish: speech(sorting, from: 1)])
-        let maker = NotesMaker(server: { URL(string: "http://127.0.0.1:1") }) // nothing listens there
-        let notes = try await maker.makeNotes(folder: folder, meta: meta, transcript: transcript) { _ in }
+        let maker = NotesMaker(server: { nobody }) // nothing listens there
+        let notes = try await maker.makeNotes(folder: folder, meta: meta, transcript: transcript, basicOnly: false) { _ in }
 
         XCTAssertEqual(notes.mode, .basic, "falls back when the server can't be reached")
+        XCTAssertEqual(notes.aiSkipped, "The Boardlight server can't be reached.")
         XCTAssertFalse(notes.noWritingDetected)
         XCTAssertEqual(notes.sections.count, 1)
         XCTAssertEqual(notes.sections[0].snapshots, ["snapshots/001.jpg", "snapshots/002.jpg"])
@@ -133,7 +134,25 @@ final class NotesMakerTests: XCTestCase {
         try await writeBoardMovie(to: folder.appending(path: "original.mov"), seconds: 30,
                                   changes: [(2, [(60, 60, 300, 30)], false)])
         let transcript = Transcript(model: "test", words: [.hinglish: speech(sorting, from: 1)])
-        return try await maker.makeNotes(folder: folder, meta: meta, transcript: transcript) { _ in }
+        return try await maker.makeNotes(folder: folder, meta: meta, transcript: transcript, basicOnly: false) { _ in }
+    }
+
+    func testClaudesNotesAreNotReplacedWhenTheServerFails() async throws {
+        let earlier = NotesDocument(mode: .ai, script: .hinglish, sections: [
+            NotesSection(heading: "Written by Claude", keyPoints: ["kept"], start: 0, end: 30, topic: .empty),
+        ], pageCount: 2)
+        try earlier.write(to: folder)
+        do {
+            _ = try await notes(with: NotesMaker(server: { nobody }))
+            XCTFail("expected the server's failure")
+        } catch is URLError {}
+        XCTAssertEqual(NotesDocument.read(from: folder), earlier)
+        // Asking for basic notes on purpose still works.
+        let basic = try await NotesMaker(server: { nobody }).makeNotes(
+            folder: folder, meta: meta, transcript: Transcript(model: "test", words: [.hinglish: speech(sorting, from: 1)]),
+            basicOnly: true) { _ in }
+        XCTAssertEqual(basic.mode, .basic)
+        XCTAssertNil(basic.aiSkipped)
     }
 
     func testATitleOnTheBoardBecomesTheHeading() async throws {
@@ -160,7 +179,7 @@ final class NotesMakerTests: XCTestCase {
     func testASilentStillRecordingHasNoNotes() async throws {
         try await writeBoardMovie(to: folder.appending(path: "original.mov"), seconds: 10, changes: [])
         do {
-            _ = try await NotesMaker().makeNotes(folder: folder, meta: meta, transcript: Transcript(model: "test", words: [.hinglish: []])) { _ in }
+            _ = try await NotesMaker().makeNotes(folder: folder, meta: meta, transcript: Transcript(model: "test", words: [.hinglish: []]), basicOnly: false) { _ in }
             XCTFail("expected an error")
         } catch {
             XCTAssertTrue(error is NotesError, "\(error)")
@@ -169,17 +188,22 @@ final class NotesMakerTests: XCTestCase {
     }
 }
 
-/// Against a running server (`BOARDLIGHT_NOTES_SERVER=http://127.0.0.1:8787`).
+private let nobody = ServerAccess(url: URL(string: "http://127.0.0.1:1")!, session: "none")
+
+/// Against a running server and a signed-in session
+/// (`BOARDLIGHT_NOTES_SERVER=http://127.0.0.1:8787 BOARDLIGHT_SESSION=…`).
 final class LiveServerNotesTests: XCTestCase {
     func testTheAppAndServerAgreeOnTheFormat() async throws {
-        guard let address = ProcessInfo.processInfo.environment["BOARDLIGHT_NOTES_SERVER"], let url = URL(string: address) else {
-            throw XCTSkip("set BOARDLIGHT_NOTES_SERVER")
+        let environment = ProcessInfo.processInfo.environment
+        guard let url = environment["BOARDLIGHT_NOTES_SERVER"].flatMap(URL.init(string:)),
+              let session = environment["BOARDLIGHT_SESSION"] else {
+            throw XCTSkip("set BOARDLIGHT_NOTES_SERVER and BOARDLIGHT_SESSION")
         }
         let sections = [
             SectionText(start: 0, end: 60, words: speech(sorting, from: 0)),
             SectionText(start: 60, end: 120, words: speech(trees, from: 60)),
         ]
-        let written = try await ServerNotesProvider(base: url).write(sections, title: "DSA", script: .hinglish)
+        let written = try await ServerNotesProvider(access: ServerAccess(url: url, session: session), lecture: UUID()).write(sections, title: "DSA", script: .hinglish)
         XCTAssertEqual(written.count, 2)
         XCTAssertFalse(written[0].heading.isEmpty)
         print("LIVE server:", written)
@@ -194,7 +218,7 @@ final class LiveClassNotesTests: XCTestCase {
         let meta = try XCTUnwrap(LectureFolders.meta(in: folder))
         let transcript = try XCTUnwrap(Transcript.read(from: folder))
         let started = Date()
-        let notes = try await NotesMaker().makeNotes(folder: folder, meta: meta, transcript: transcript) { _ in }
+        let notes = try await NotesMaker().makeNotes(folder: folder, meta: meta, transcript: transcript, basicOnly: false) { _ in }
         print("LIVE notes: \(Date().timeIntervalSince(started)) s", notes.sections, notes.pageCount, notes.noWritingDetected)
     }
 }

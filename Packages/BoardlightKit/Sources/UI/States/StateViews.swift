@@ -32,10 +32,16 @@ struct StateBanners: View {
             switch store.account.status {
             case .paymentFailed:
                 Banner("Your payment didn't go through", message: "We'll try again in 3 days. Your \(store.prices.plan(store.account.plan).name) plan keeps working until then.", kind: .warning, systemImage: "creditcard") {
-                    PrimaryButton("Update payment", size: .small) { model.show("Opening the billing portal in your browser…", kind: .info) }
+                    PrimaryButton("Update payment", size: .small) {
+                        if model.usesRealAccount {
+                            Task { await model.openBillingPortal() }
+                        } else {
+                            model.show("Opening the billing portal in your browser…", kind: .info)
+                        }
+                    }
                 }
             case .expired:
-                Banner("Your Pro plan has ended", message: "You're on Free now. Every lecture, note and reel you made is still here.", kind: .info, systemImage: "clock.arrow.circlepath") {
+                Banner("Your paid plan has ended", message: "You're on Free now. Every lecture, note and reel you made is still here.", kind: .info, systemImage: "clock.arrow.circlepath") {
                     SecondaryButton("See plans", size: .small) { model.showPlans() }
                 }
             case .active:
@@ -211,7 +217,7 @@ public struct StatesGalleryView: View {
                     }
                 }
                 group("Subscription expired") {
-                    Banner("Your Pro plan has ended", message: "You're on Free now. Every lecture, note and reel you made is still here.", kind: .info, systemImage: "clock.arrow.circlepath") {
+                    Banner("Your paid plan has ended", message: "You're on Free now. Every lecture, note and reel you made is still here.", kind: .info, systemImage: "clock.arrow.circlepath") {
                         SecondaryButton("See plans", size: .small) {}
                     }
                 }

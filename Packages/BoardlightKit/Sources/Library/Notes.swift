@@ -11,6 +11,8 @@ public struct NotesDocument: Codable, Hashable, Sendable {
     public var mode: NotesMode
     public var script: CaptionScript
     public var sections: [NotesSection]
+    /// Why Claude didn't write these, when it was asked to and couldn't.
+    public var aiSkipped: String?
     /// No board picture was found: the screen never changed and then held still.
     public var noWritingDetected: Bool
     public var pageCount: Int
@@ -39,7 +41,8 @@ public struct NotesDocument: Codable, Hashable, Sendable {
 /// What the app needs to turn a transcribed class into notes.
 public protocol NotesService: Sendable {
     /// Finds the board pictures, writes the sections and saves notes.json and notes.pdf.
-    func makeNotes(folder: URL, meta: LectureMeta, transcript: Transcript,
+    /// `basicOnly` keeps this run on the Mac, so it spends no AI credit.
+    func makeNotes(folder: URL, meta: LectureMeta, transcript: Transcript, basicOnly: Bool,
                    progress: @escaping @Sendable (TranscriptionStage) -> Void) async throws -> NotesDocument
     /// Redraws notes.pdf from edited notes and returns the page count.
     func writePDF(_ notes: NotesDocument, folder: URL, meta: LectureMeta) throws -> Int

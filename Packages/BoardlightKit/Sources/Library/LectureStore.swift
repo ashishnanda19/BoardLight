@@ -3,13 +3,14 @@ import Foundation
 
 /// The library. It either shows the class folders in the output folder (SPEC 4.7), or six sample
 /// lectures with simulated processing (screenshots, previews, Debug menu).
-/// The account and plan are still mock data.
+/// With sample data the account and plan are mock ones; otherwise they come from the server.
 @MainActor
 public final class LectureStore: ObservableObject {
     @Published public var lectures: [Lecture]
     @Published public var account: Account
     @Published public var currency: Currency
-    public let prices: PriceConfig
+    /// The built-in copy until the server's is fetched, so prices change without an app update.
+    @Published public var prices: PriceConfig
 
     private var timers: [UUID: Timer] = [:]
     /// The output folder, or nil while showing sample data.
@@ -29,7 +30,7 @@ public final class LectureStore: ObservableObject {
 
     /// Shows what is in `root`. `recording` is the folder being written right now, if any.
     public func showFolder(_ root: URL, recording: URL? = nil) {
-        if self.root == nil { account = Self.mockAccount(.free, now: Date()) }
+        if self.root == nil { account = .signedOut }
         self.root = root
         lectures = LectureFolders.scan(root, excluding: recording)
     }

@@ -3,7 +3,8 @@ import Library
 
 /// Asks the Boardlight server to have Claude choose the clips. Only transcript text is sent.
 struct ServerReelPicker {
-    let base: URL
+    let access: ServerAccess
+    let lecture: UUID
     var session: URLSession = .shared
 
     struct Request: Codable {
@@ -12,6 +13,7 @@ struct ServerReelPicker {
             var end: Double
             var text: String
         }
+        var lectureId: UUID
         var title: String
         var script: String
         var count: Int
@@ -28,12 +30,10 @@ struct ServerReelPicker {
     }
 
     func choose(_ sentences: [Sentence], title: String, script: CaptionScript, count: Int) async throws -> [Choice] {
-        var request = URLRequest(url: base.appending(path: "v1/reels"))
-        request.httpMethod = "POST"
+        var request = access.request("v1/reels")
         request.timeoutInterval = 180
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(Request(
-            title: title, script: script.rawValue, count: count,
+            lectureId: lecture, title: title, script: script.rawValue, count: count,
             sentences: sentences.map { .init(start: $0.start, end: $0.end, text: $0.text) }))
         let (data, response) = try await session.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }

@@ -1,3 +1,5 @@
+import Accounts
+import AppKit
 import Capture
 import Combine
 import DesignSystem
@@ -114,6 +116,15 @@ public final class AppModel: ObservableObject {
     @Published public var detailTab: DetailTab = .notes
     @Published public var settingsTab: SettingsTab = .general
     @Published public var showUpgradeSheet = false
+    /// The class the upgrade sheet was raised for, so it can offer basic notes for it.
+    public var upgradeLecture: UUID?
+
+    // Account
+    let accounts: AccountClient?
+    @Published public var signIn: SignInState = .idle
+    var basicOnlyJobs: Set<UUID> = []
+    /// Set by tests; the app opens payment pages in the browser.
+    var openPage: (URL) -> Void = { NSWorkspace.shared.open($0) }
     @Published public var toast: ToastMessage?
     @Published public var showsEmptyLibrary = false
 
@@ -174,7 +185,12 @@ public final class AppModel: ObservableObject {
     @Published public var showsSampleData = false {
         didSet {
             openLectureID = nil
-            if showsSampleData { store.showSampleData() } else { reloadLibrary() }
+            if showsSampleData {
+                store.showSampleData()
+            } else {
+                reloadLibrary()
+                Task { await refreshAccount() }
+            }
         }
     }
 
@@ -210,13 +226,14 @@ public final class AppModel: ObservableObject {
 
     public init(store: LectureStore? = nil, onboardingComplete: Bool? = nil, engine: (any RecordingEngine)? = nil,
                 transcriber: (any TranscriptionService)? = nil, notes: (any NotesService)? = nil,
-                reels: (any ReelService)? = nil,
+                reels: (any ReelService)? = nil, accounts: AccountClient? = nil,
                 environment: CaptureEnvironment = .live, defaults: UserDefaults = .standard) {
         self.store = store ?? LectureStore(lectures: engine == nil ? nil : [])
         self.engine = engine
         self.transcriber = transcriber
         self.notesService = notes
         self.reelService = reels
+        self.accounts = accounts
         self.environment = environment
         self.defaults = defaults
         self.onboardingComplete = onboardingComplete ?? defaults.bool(forKey: "onboardingComplete")

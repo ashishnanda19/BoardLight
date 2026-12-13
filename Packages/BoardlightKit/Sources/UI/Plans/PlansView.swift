@@ -6,6 +6,7 @@ struct PlansView: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject var store: LectureStore
     @State private var period: BillingPeriod = .monthly
+    @State private var confirmingCancel = false
 
     var body: some View {
         ScrollView {
@@ -31,9 +32,13 @@ struct PlansView: View {
 
                 HStack(alignment: .top, spacing: Space.lg) {
                     ForEach(store.prices.plans) { plan in
-                        PlanCard(plan: plan, currency: store.currency, period: period, isCurrent: store.account.plan == plan.id) {
-                            store.switchPlan(plan.id)
-                            model.show("Mock checkout: you're on \(plan.name) now", kind: .success)
+                        PlanCard(plan: plan, currency: store.currency, period: period, isCurrent: store.account.plan == plan.id,
+                                 note: note(for: plan)) {
+                            if plan.id == .free, model.usesRealAccount {
+                                confirmingCancel = true
+                            } else {
+                                Task { await model.choose(plan.id, period: period) }
+                            }
                         }
                     }
                 }
@@ -45,6 +50,18 @@ struct PlansView: View {
             .padding(Space.xl)
             .padding(.bottom, Space.md)
         }
+        .confirmationDialog("Cancel your subscription?", isPresented: $confirmingCancel) {
+            Button("Cancel subscription", role: .destructive) { Task { await model.cancelSubscription() } }
+            Button("Keep it", role: .cancel) {}
+        } message: {
+            Text("You keep your plan until the time you have paid for ends. Your classes, notes and reels stay.")
+        }
+    }
+
+    /// With a real account, moving to Free means cancelling; there is nothing to "choose" otherwise.
+    private func note(for plan: PlanConfig) -> String? {
+        guard model.usesRealAccount, plan.id == .free, store.account.billing == nil || store.account.endsAt != nil else { return nil }
+        return "Always included"
     }
 
     private var creditPackRow: some View {
@@ -64,9 +81,7 @@ struct PlansView: View {
             }
             Spacer()
             SecondaryButton("Buy credit pack", systemImage: "cart") {
-                store.account.creditsLeft += pack.credits
-                store.account.creditsTotal += pack.credits
-                model.show("Mock checkout: \(pack.credits) credits added", kind: .success)
+                Task { await model.buyCreditPack() }
             }
         }
         .padding(Space.md)
@@ -103,6 +118,8 @@ struct PlanCard: View {
     let currency: Currency
     let period: BillingPeriod
     let isCurrent: Bool
+    /// Shown instead of a button.
+    var note: String? = nil
     let choose: () -> Void
 
     var body: some View {
@@ -127,8 +144,8 @@ struct PlanCard: View {
                 }
             }
             Spacer(minLength: Space.xs)
-            if isCurrent {
-                Text("Your current plan")
+            if isCurrent || note != nil {
+                Text(isCurrent ? "Your current plan" : note ?? "")
                     .textStyle(.smallSemibold).foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity).frame(height: 38)
                     .overlay(Capsule().strokeBorder(Palette.line, style: StrokeStyle(lineWidth: Stroke.border, dash: [5, 4])))
@@ -263,11 +280,13 @@ struct UpgradeSheet: View {
         dismiss()
         switch choice {
         case .pack:
-            store.account.creditsLeft += store.prices.creditPack.credits
-            model.show("Mock checkout: \(store.prices.creditPack.credits) credits added", kind: .success)
+            Task { await model.buyCreditPack() }
         case .upgrade:
             model.showPlans()
         case .basic:
+            if model.usesRealAccount, let id = model.upgradeLecture {
+                model.requestNotes(id, basicOnly: true)
+            }
             model.show("Making basic notes on your Mac…", kind: .info)
         }
     }

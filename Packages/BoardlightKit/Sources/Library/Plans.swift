@@ -115,6 +115,15 @@ public struct Account: Hashable, Sendable {
     public var period: BillingPeriod?
     public var seatsUsed: Int
     public var packCredits: Int
+    /// When a cancelled subscription stops.
+    public var endsAt: Date?
+    /// The teachers added to an Institute plan, as seen by its owner.
+    public var members: [String] = []
+    /// Who takes the payments of a subscription this person can cancel: "razorpay" or "paddle".
+    public var billing: String?
+
+    /// Nobody is signed in: the Free plan, with no AI credits until they are.
+    public static let signedOut = Account(email: nil, plan: .free, creditsLeft: 0, creditsTotal: 0, renewalDate: nil)
 
     public init(email: String?, plan: PlanID, status: AccountStatus = .active, creditsLeft: Int, creditsTotal: Int, renewalDate: Date?, period: BillingPeriod? = nil, seatsUsed: Int = 1, packCredits: Int = 0) {
         self.email = email
@@ -129,8 +138,8 @@ public struct Account: Hashable, Sendable {
     }
 
     /// Two or fewer credits left: the meter turns red.
-    public var isLow: Bool { creditsLeft <= 2 }
-    public var isOut: Bool { creditsLeft <= 0 }
+    public var isLow: Bool { isSignedIn && creditsLeft <= 2 }
+    public var isOut: Bool { isSignedIn && creditsLeft <= 0 }
     public var hasWatermark: Bool { plan == .free }
     public var isSignedIn: Bool { email != nil }
 }
