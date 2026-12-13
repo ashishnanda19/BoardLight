@@ -106,3 +106,19 @@ Transcript ready → find board snapshots → split into sections → write head
 - **Server: Python with FastAPI** (the spec allows this or Node). Milestone 7 builds accounts, credits and payments on it.
 - **The server has no accounts yet.** It listens only on this Mac and must not be deployed before Milestone 7, or anyone could spend your API credit. The app uses it only if its address is set by hand; otherwise notes are made on the device and no credit is taken.
 - **The PDF is drawn with Core Graphics and Core Text and shown with PDFKit**, so text stays selectable and long sections flow onto more pages.
+
+## Milestone 6: Reels and smart edit
+
+### Flow
+Notes ready → pick 3 to 5 clips → save them as reel plans. Reels and the edited full video are played live from `original.mov`; a video file is rendered only when you export.
+
+### Modules
+- `ReelRenderer`: the edit timeline (what is cut or sped up), the camera path, the drawn pointer, the captions, and the Core Image renderer used by both preview and export.
+- `ReelPicker`: whole-sentence clips of 20 to 60 s, scored on the Mac or by the server (`POST /v1/reels`), with the Mac as fallback.
+- UI: the Reels tab (play, keep, discard, export) and the Full video tab (before/after, time saved, export, `.srt`).
+
+### Decisions that would be expensive to change later (please check)
+- **New recordings leave the mouse pointer out of `original.mov`.** The spec asks for a smoothed pointer that hides while still, which is impossible once it is part of the picture. The pointer is drawn back from `events.json`. So the untouched original shows no pointer. If Input Monitoring isn't allowed, the pointer is recorded as before, because nothing could draw it. Classes already recorded keep their baked-in pointer.
+- **One edit timeline and one renderer** for preview, export and subtitles, so what you see is what you get. `original.mov` is never changed.
+- **A new `reels/reels.json`** holds the chosen clips, titles and keep/discard. Video files appear in `reels/` only on export.
+- **Free-plan limits (720p, watermark) follow the sample account** until payments exist in Milestone 7.
