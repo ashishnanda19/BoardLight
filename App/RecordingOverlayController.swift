@@ -99,7 +99,7 @@ private struct HUDRoot: View {
     var body: some View {
         RecordingHUD()
             .padding(Space.xs)
-            .preferredColorScheme(model.appearance.colorScheme)
+            .preferredColorScheme(.light)
     }
 }
 
@@ -108,7 +108,7 @@ private struct CountdownRoot: View {
     var body: some View {
         if case .countdown(let n) = model.phase {
             CountdownOverlay(number: n) { model.cancelCountdown() }
-                .preferredColorScheme(model.appearance.colorScheme)
+                .preferredColorScheme(.light)
         }
     }
 }

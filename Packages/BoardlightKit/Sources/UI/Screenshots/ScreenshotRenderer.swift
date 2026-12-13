@@ -3,7 +3,7 @@ import DesignSystem
 import Library
 import SwiftUI
 
-/// Renders every screen in light and dark mode to PNG files.
+/// Renders every screen to PNG files.
 /// Run with `Boardlight.app/Contents/MacOS/Boardlight --screenshots <dir>`.
 ///
 /// Uses an offscreen `NSHostingView` + `cacheDisplay` rather than `ImageRenderer`, because
@@ -22,17 +22,15 @@ public enum ScreenshotRenderer {
         try? FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
         var count = 0
         for entry in catalog() where filter.map({ entry.name.contains($0) }) ?? true {
-            for scheme in [ColorScheme.light, .dark] {
-                let url = outputDirectory.appendingPathComponent("\(entry.name)-\(scheme == .light ? "light" : "dark").png")
-                if render(entry, scheme: scheme, to: url) { count += 1 } else { print("FAILED \(url.lastPathComponent)") }
-            }
+            let url = outputDirectory.appendingPathComponent("\(entry.name).png")
+            if render(entry, to: url) { count += 1 } else { print("FAILED \(url.lastPathComponent)") }
         }
         return count
     }
 
-    static func render(_ entry: Entry, scheme: ColorScheme, to url: URL) -> Bool {
+    static func render(_ entry: Entry, to url: URL) -> Bool {
         let root = entry.make()
-            .environment(\.colorScheme, scheme)
+            .environment(\.colorScheme, .light)
         let hosting = NSHostingView(rootView: AnyView(root))
         var size = entry.size
         if size.height == 0 {
@@ -41,7 +39,7 @@ public enum ScreenshotRenderer {
             size.height = ceil(hosting.fittingSize.height)
         }
         let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: -20000, y: -20000), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        window.appearance = NSAppearance(named: .aqua)
         window.isReleasedWhenClosed = false
         window.contentView = hosting
         hosting.frame = CGRect(origin: .zero, size: size)

@@ -121,11 +121,7 @@ struct GeneralSettings: View {
             }
             SettingsGroup("App") {
                 SettingRow("Launch at login", detail: "Keeps the menu bar recorder one click away.") {
-                    InkSwitch(isOn: $model.launchAtLogin, label: "Output folder")
-                }
-                RowDivider()
-                SettingRow("Appearance") {
-                    SegmentedPills(selection: $model.appearance, options: Appearance.allCases.map { .init($0, title: $0.title) })
+                    InkSwitch(isOn: $model.launchAtLogin, label: "Launch at login")
                 }
                 RowDivider()
                 SettingRow("Text size", detail: "\(Int(model.typeScale * 100))%") {
@@ -149,7 +145,7 @@ struct RecordingSettings: View {
                 SettingRow("Record shortcut", detail: "Starts and stops recording from any app.") { ShortcutField() }
                 RowDivider()
                 SettingRow("3-2-1 countdown", detail: "Gives you a moment to get your pen ready.") {
-                    InkSwitch(isOn: $model.countdownEnabled, label: "Appearance")
+                    InkSwitch(isOn: $model.countdownEnabled, label: "3-2-1 countdown")
                 }
             }
             SettingsGroup("Sources") {
@@ -166,7 +162,7 @@ struct RecordingSettings: View {
                 }
                 RowDivider()
                 SettingRow("Webcam", detail: "Adds a small round webcam bubble to the recording.") {
-                    InkSwitch(isOn: $model.webcamEnabled, label: "Default display")
+                    InkSwitch(isOn: $model.webcamEnabled, label: "Webcam")
                 }
             }
             SettingsGroup("Smart edit") {
@@ -207,7 +203,7 @@ struct CaptionSettings: View {
                     }
                     RowDivider()
                     SettingRow("Burn captions into the full video", detail: "Off: you get a separate .srt file only.") {
-                        InkSwitch(isOn: $model.burnInCaptions, label: "Speed up silent writing")
+                        InkSwitch(isOn: $model.burnInCaptions, label: "Burn captions into the full video")
                     }
                 }
                 .padding(.vertical, Space.sm)

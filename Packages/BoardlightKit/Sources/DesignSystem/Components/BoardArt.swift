@@ -7,13 +7,41 @@ public enum BoardSketch: String, CaseIterable, Sendable, Codable {
 
 /// A whiteboard frame: paper, marker strokes and a few handwritten labels.
 /// The board itself always looks like a light whiteboard (it is the user's screen, not app chrome).
+/// The board as it appears inside a vertical reel: the board fits the reel's width with a mild zoom
+/// that follows the pen (`focus` 0 = left edge, 1 = right edge), and sits above the caption area.
+public struct ReelBoard: View {
+    let sketch: BoardSketch
+    let focus: Double
+    let zoom: CGFloat
+
+    public init(_ sketch: BoardSketch, focus: Double = 0.5, zoom: CGFloat = 1.3) {
+        self.sketch = sketch
+        self.focus = focus
+        self.zoom = zoom
+    }
+
+    public var body: some View {
+        GeometryReader { geo in
+            let boardWidth = geo.size.width * zoom
+            BoardThumbnail(sketch, anchorY: 0.4)
+                .frame(width: boardWidth, height: geo.size.height)
+                .offset(x: -(boardWidth - geo.size.width) * min(max(focus, 0), 1))
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
 public struct BoardThumbnail: View {
     let sketch: BoardSketch
     let showsPen: Bool
+    /// Where the drawing sits vertically when the frame is taller than the board (0 = top, 1 = bottom).
+    let anchorY: CGFloat
 
-    public init(_ sketch: BoardSketch, showsPen: Bool = false) {
+    public init(_ sketch: BoardSketch, showsPen: Bool = false, anchorY: CGFloat = 0.5) {
         self.sketch = sketch
         self.showsPen = showsPen
+        self.anchorY = anchorY
     }
 
     public var body: some View {
@@ -21,7 +49,7 @@ public struct BoardThumbnail: View {
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(BoardColors.paper))
             drawGrid(&context, size)
             let s = min(size.width / 320, size.height / 200)
-            context.translateBy(x: (size.width - 320 * s) / 2, y: (size.height - 200 * s) / 2)
+            context.translateBy(x: (size.width - 320 * s) / 2, y: (size.height - 200 * s) * anchorY)
             context.scaleBy(x: s, y: s)
             switch sketch {
             case .recursionTree: drawRecursion(&context)

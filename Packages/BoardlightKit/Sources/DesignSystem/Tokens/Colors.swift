@@ -32,11 +32,11 @@ public struct RGBHex: Hashable, Sendable {
 /// Every colour in the app. Views never hard-code a colour: they use `Palette`.
 public enum ColorToken: String, CaseIterable, Sendable {
     case background, surface, ink, muted, line, accent, highlight, success, danger
-    /// Text placed on an `accent` fill. Near-black in both modes (cream or white on orange fails 4.5:1).
+    /// Text placed on an `accent` fill. Near-black (cream or white on orange fails 4.5:1).
     case onAccent
     /// Text placed on a `highlight` fill.
     case onHighlight
-    /// Caption text burned into reels: white with a dark outline, same in both modes.
+    /// Caption text burned into reels: white with a dark outline.
     case captionText
     case captionOutline
 
@@ -56,32 +56,8 @@ public enum ColorToken: String, CaseIterable, Sendable {
         }
     }
 
-    public var dark: RGBHex {
-        switch self {
-        case .background: RGBHex(0x15110E)
-        case .surface: RGBHex(0x221C17)
-        case .ink: RGBHex(0xFFF4E3)
-        case .muted: RGBHex(0xC9BBA8)
-        case .line: RGBHex(0x3A312A)
-        case .accent: RGBHex(0xFF6B33)
-        case .highlight: RGBHex(0xFFC83D)
-        case .success: RGBHex(0x4CC38A)
-        case .danger: RGBHex(0xFF5468)
-        case .onAccent, .onHighlight, .captionOutline: RGBHex(0x15110E)
-        case .captionText: RGBHex(0xFFFFFF)
-        }
-    }
-
-    /// A dynamic colour that follows the effective appearance of the view it is drawn in.
-    public var nsColor: NSColor {
-        let light = self.light.nsColor, dark = self.dark.nsColor
-        return NSColor(name: NSColor.Name("bl.\(rawValue)")) { appearance in
-            switch appearance.bestMatch(from: [.aqua, .darkAqua, .vibrantLight, .vibrantDark]) {
-            case .darkAqua?, .vibrantDark?: dark
-            default: light
-            }
-        }
-    }
+    /// Boardlight has one appearance, light, so every token is a fixed sRGB colour.
+    public var nsColor: NSColor { light.nsColor }
 
     public var color: Color { Color(nsColor: nsColor) }
 }
@@ -104,7 +80,7 @@ public enum Palette {
 }
 
 /// Pairs of colours that appear together, with the contrast they must meet.
-/// The unit tests check every pair in both modes.
+/// The unit tests check every pair.
 public enum ContrastRequirement {
     /// Body text and labels: WCAG AA, 4.5:1.
     public static let text: Double = 4.5

@@ -59,8 +59,7 @@ public extension View {
 
 // MARK: - Highlighter mark
 
-/// A word with a yellow band behind its lower 40%. The part of the text inside the band is
-/// drawn in `onHighlight`, so it stays readable in dark mode (cream on yellow would not be).
+/// A word with a yellow band behind its lower 40%, like a highlighter stroke.
 public struct HighlightedText: View {
     let text: String
     let style: TypeStyle
@@ -73,15 +72,9 @@ public struct HighlightedText: View {
     }
 
     public var body: some View {
-        let label = Text(text).textStyle(style)
-        label
+        Text(text).textStyle(style)
             .foregroundStyle(Palette.ink)
             .background(alignment: .bottom) { bandShape.fill(Palette.highlight) }
-            .overlay {
-                label
-                    .foregroundStyle(Palette.onHighlight)
-                    .mask(alignment: .bottom) { bandShape.fill(.black) }
-            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(text)
     }
@@ -104,7 +97,7 @@ struct BandShape: Shape {
 // MARK: - Window background
 
 public extension View {
-    /// The cream (or near-black) window background, filling the whole window.
+    /// The cream window background, filling the whole window.
     func windowBackground() -> some View {
         background(Palette.background.ignoresSafeArea())
     }

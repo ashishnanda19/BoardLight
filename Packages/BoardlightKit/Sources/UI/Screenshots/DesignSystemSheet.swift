@@ -85,7 +85,7 @@ public struct DesignSystemSheet: View {
                     }
                     .frame(width: 260)
                     ReelCard(duration: "0:38", captionWords: ["Base", "case", "ke", "bina", "recursion", "rukega", "nahi"], currentWord: 4, titleCard: "Why base case?", watermark: true) {
-                        BoardThumbnail(.recursionTree).scaleEffect(1.8)
+                        ReelBoard(.recursionTree, focus: 0.6)
                     }
                     .frame(width: 160)
                     VStack(alignment: .leading, spacing: Space.md) {

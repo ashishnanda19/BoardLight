@@ -19,7 +19,7 @@ struct BoardlightApp: App {
             LibraryWindowRoot()
                 .environmentObject(model)
                 .environment(\.typeScale, model.typeScale)
-                .preferredColorScheme(model.appearance.colorScheme)
+                .preferredColorScheme(.light)
                 .frame(minWidth: 1100, minHeight: 720)
         }
         .windowStyle(.hiddenTitleBar)
@@ -30,7 +30,7 @@ struct BoardlightApp: App {
             OnboardingWindowRoot()
                 .environmentObject(model)
                 .environment(\.typeScale, model.typeScale)
-                .preferredColorScheme(model.appearance.colorScheme)
+                .preferredColorScheme(.light)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -40,14 +40,14 @@ struct BoardlightApp: App {
             StatesGalleryView(store: model.store)
                 .environmentObject(model)
                 .windowBackground()
-                .preferredColorScheme(model.appearance.colorScheme)
+                .preferredColorScheme(.light)
                 .frame(minWidth: 900, minHeight: 700)
         }
 
         MenuBarExtra {
             MenuBarRoot()
                 .environmentObject(model)
-                .preferredColorScheme(model.appearance.colorScheme)
+                .preferredColorScheme(.light)
         } label: {
             MenuBarLabel().environmentObject(model)
         }
@@ -57,7 +57,7 @@ struct BoardlightApp: App {
             SettingsView(store: model.store)
                 .environmentObject(model)
                 .environment(\.typeScale, model.typeScale)
-                .preferredColorScheme(model.appearance.colorScheme)
+                .preferredColorScheme(.light)
                 .frame(width: 860, height: 680)
         }
     }

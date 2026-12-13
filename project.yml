@@ -32,6 +32,9 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Boardlight
+        NSRequiresAquaSystemAppearance: true
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleName: Boardlight
         LSApplicationCategoryType: public.app-category.education
         LSMinimumSystemVersion: "14.0"

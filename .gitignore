@@ -6,3 +6,6 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 .env
+dist/
+website/downloads/
+**/.impeccable/hook.cache.json

@@ -51,19 +51,6 @@ public enum SimulatedState: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-public enum Appearance: String, CaseIterable, Identifiable {
-    case system, light, dark
-    public var id: String { rawValue }
-    var title: String { rawValue.capitalized }
-    public var colorScheme: ColorScheme? {
-        switch self {
-        case .system: nil
-        case .light: .light
-        case .dark: .dark
-        }
-    }
-}
-
 public enum WhisperModel: String, CaseIterable, Identifiable {
     case small, medium, largeV3
     public var id: String { rawValue }
@@ -130,7 +117,6 @@ public final class AppModel: ObservableObject {
     @Published public var defaultScript: CaptionScript = .hinglish
     @Published public var outputFolder = "~/Movies/Boardlight"
     @Published public var launchAtLogin = false
-    @Published public var appearance: Appearance = .system
     @Published public var typeScale: Double = 1.0
     @Published public var countdownEnabled = true
     @Published public var webcamEnabled = false

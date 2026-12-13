@@ -50,13 +50,7 @@ struct ReelFrame: View {
     let focus: Double
 
     var body: some View {
-        GeometryReader { geo in
-            let boardWidth = geo.size.height * 1.6
-            BoardThumbnail(topic.sketch)
-                .frame(width: boardWidth, height: geo.size.height)
-                .offset(x: -(boardWidth - geo.size.width) * focus)
-        }
-        .clipped()
+        ReelBoard(topic.sketch, focus: focus)
     }
 }
 

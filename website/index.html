@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boardlight · Teach once. Light it up.</title>
+  <meta name="description" content="Record a class on your Mac and automatically get study notes as a PDF and short vertical reels, with captions in Hinglish, Hindi or English.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFF4E3">
+  <meta property="og:title" content="Boardlight · Teach once. Light it up.">
+  <meta property="og:description" content="Record a class. Get notes and reels automatically.">
+  <meta property="og:image" content="assets/shots/04-library-1-grid.jpg">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/BricolageGrotesque-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Navigation -->
+  <header class="nav" id="top">
+    <div class="wrap nav__inner">
+      <a class="wordmark" href="#top" aria-label="Boardlight home">
+        <svg class="brandmark" viewBox="0 0 100 100" aria-hidden="true"><use href="#brandmark"/></svg>
+        <span>Boardlight</span>
+      </a>
+      <nav class="nav__links" aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#features">Notes and reels</a>
+        <a href="#hinglish">Hinglish</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav__actions">
+        <a class="btn btn--primary btn--sm" href="#download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap hero__inner">
+        <div class="hero__copy">
+          <span class="chip chip--highlight"><span class="dot dot--accent"></span>Preview <span data-release="version">0.1.0</span> for Mac</span>
+          <h1 class="display">Teach once.<br><mark class="hl">Light it up.</mark></h1>
+          <p class="lead">Record a class on your Mac. Boardlight turns it into <strong>study notes</strong> and <strong>short reels</strong>, with captions in Hinglish, <span lang="hi" class="deva">हिंदी</span> or English. No timeline, no editing.</p>
+          <div class="hero__ctas">
+            <a class="btn btn--primary btn--lg" href="downloads/Boardlight.dmg" download="Boardlight.dmg" data-download>
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+              Download for Mac
+            </a>
+            <a class="btn btn--secondary btn--lg" href="#how">See how it works</a>
+          </div>
+          <p class="meta">Free · macOS 14 or later · Apple silicon · <span data-release="size">2.5 MB</span></p>
+          <p class="meta meta--warn" id="not-mac" hidden>You're not on a Mac. Boardlight runs on macOS, so open this page on your Mac to install it.</p>
+        </div>
+
+        <div class="hero__visual" aria-label="Boardlight showing a library of recorded classes, with a reel playing">
+          <figure class="window">
+            <div class="window__bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <img class="shot" src="assets/shots/04-library-1-grid.jpg" alt="The Boardlight library: six recorded classes with notes, reels and processing status." width="1800" height="1153">
+          </figure>
+
+          <div class="reel reel--hero" aria-hidden="true">
+            <svg class="board" viewBox="0 0 180 320"><use href="#board-recursion"/></svg>
+            <span class="reel__duration">0:38</span>
+            <span class="reel__title">Why base case?</span>
+            <p class="caption" data-caption="Base case ke bina recursion kabhi rukega nahi"></p>
+          </div>
+
+          <div class="toast toast--hero" aria-hidden="true">
+            <svg class="i i--success" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5" class="tick"/></svg>
+            Notes ready · 4 reels
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Who it's for -->
+    <section class="strip" aria-label="Who Boardlight is for">
+      <div class="wrap strip__inner">
+        <p>Built for teachers, tutors and educator-creators who teach on screen.</p>
+        <ul class="chips">
+          <li class="chip">Any whiteboard app</li>
+          <li class="chip">Pen tablets</li>
+          <li class="chip">Hinglish, <span lang="hi" class="deva">हिंदी</span>, English</li>
+          <li class="chip">Works offline</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">How it works</p>
+          <h2 class="h1">Record a class. Get notes and reels <mark class="hl">automatically.</mark></h2>
+        </header>
+
+        <ol class="steps">
+          <li class="card card--shadow step">
+            <span class="step__num">01</span>
+            <h3 class="h3">Press record and teach</h3>
+            <p>Open your whiteboard, press the shortcut and explain the way you always do. Boardlight records your screen, your voice and where your pen writes.</p>
+            <div class="keys" aria-label="Shortcut: Option Command R"><kbd>⌥</kbd><kbd>⌘</kbd><kbd>R</kbd></div>
+          </li>
+          <li class="card card--shadow step">
+            <span class="step__num">02</span>
+            <h3 class="h3">Boardlight does the rest</h3>
+            <p>When you stop, it works through your class on your Mac. You can close the window and get a notification when it's done.</p>
+            <ul class="progress-steps" aria-label="Processing steps">
+              <li class="is-done"><span class="marker"></span>Listening to your class</li>
+              <li class="is-done"><span class="marker"></span>Finding the board moments</li>
+              <li class="is-active"><span class="marker"></span>Writing your notes</li>
+              <li><span class="marker">4</span>Cutting your reels</li>
+            </ul>
+          </li>
+          <li class="card card--shadow step">
+            <span class="step__num">03</span>
+            <h3 class="h3">Share what you made</h3>
+            <p>A notes PDF for your students, 3 to 5 vertical reels for Instagram and YouTube Shorts, and the full video with fillers cut and an .srt file.</p>
+            <ul class="chips chips--tight">
+              <li class="chip"><svg class="i i--success" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5" class="tick"/></svg>Notes ready</li>
+              <li class="chip">4 reels</li>
+              <li class="chip">.srt</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Outcomes -->
+    <section class="section section--surface" id="features">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">What you get</p>
+          <h2 class="h1">One class in. <mark class="hl">Three things</mark> out.</h2>
+          <p class="lead">A 45-minute class comes back as a 6-page notes PDF, four 30 to 50 second reels, and a cleaner full video. Every part is editable, nothing needs a timeline.</p>
+        </header>
+
+        <div class="tabs" role="tablist" aria-label="Outputs">
+          <button class="tab" role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="true">Notes PDF</button>
+          <button class="tab" role="tab" id="tab-reels" aria-controls="panel-reels" aria-selected="false" tabindex="-1">Reels <span class="badge">4</span></button>
+          <button class="tab" role="tab" id="tab-video" aria-controls="panel-video" aria-selected="false" tabindex="-1">Full video</button>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes">
+          <figure class="window window--flat">
+            <img class="shot" src="assets/shots/06-detail-1-notes.jpg" alt="The Notes tab: a PDF preview on the left and editable sections with key points and board snapshots on the right." loading="lazy" width="1800" height="1153">
+          </figure>
+          <ul class="ticks">
+            <li><strong>Section headings and 3 to 6 key points</strong> for every topic you covered.</li>
+            <li><strong>Board snapshots</strong> taken when your pen pauses and the board settles.</li>
+            <li><strong>"Watch this part" timestamps</strong> that jump straight to the moment in the video.</li>
+            <li><strong>Edit anything</strong>, then export a clean A4 PDF or copy it as text.</li>
+          </ul>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-reels" aria-labelledby="tab-reels" hidden>
+          <figure class="window window--flat">
+            <img class="shot" src="assets/shots/06-detail-2-reels.jpg" alt="The Reels tab: four vertical reels with word-by-word captions, each with Keep and Discard buttons." loading="lazy" width="1800" height="1153">
+          </figure>
+          <ul class="ticks">
+            <li><strong>3 to 5 self-contained explanations</strong>, picked from your class and cut on sentence boundaries.</li>
+            <li><strong>1080 × 1920 vertical crops</strong> that follow your pen smoothly, without jitter.</li>
+            <li><strong>Word-by-word captions</strong> with the current word highlighted, in the script you choose.</li>
+            <li><strong>Keep or discard</strong> each one, then export only the reels you like.</li>
+          </ul>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-video" aria-labelledby="tab-video" hidden>
+          <figure class="window window--flat">
+            <img class="shot" src="assets/shots/06-detail-3-full-video.jpg" alt="The Full video tab: a zoomed video player and a clickable transcript with filler words and pauses marked." loading="lazy" width="1800" height="1153">
+          </figure>
+          <ul class="ticks">
+            <li><strong>Zoom where you write</strong>, driven by your pen, and back out when you move on.</li>
+            <li><strong>Silent writing sped up</strong> to 1.5x or 2x, with a small chip on screen.</li>
+            <li><strong>A clickable transcript</strong>: click any word to jump to it.</li>
+            <li><strong>Cut fillers and long pauses</strong> as an optional version. Your original is always kept.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hinglish -->
+    <section class="section" id="hinglish">
+      <div class="wrap hinglish">
+        <div class="hinglish__copy">
+          <p class="eyebrow">Made for how India teaches</p>
+          <h2 class="h1">Understands <mark class="hl">Hinglish.</mark></h2>
+          <p class="lead">Mix Hindi and English in one sentence, the way you actually teach. Captions come in three scripts, and English technical words like <em>recursion</em> and <em>array</em> stay in English letters in every one.</p>
+          <div class="pills" role="radiogroup" aria-label="Caption script" id="script-toggle">
+            <button role="radio" aria-checked="true" data-script="hinglish">Hinglish</button>
+            <button role="radio" aria-checked="false" data-script="hindi" lang="hi" class="deva" aria-label="Hindi">हिंदी</button>
+            <button role="radio" aria-checked="false" data-script="english">English</button>
+          </div>
+        </div>
+
+        <div class="card card--shadow demo">
+          <div class="demo__frame" aria-hidden="true">
+            <svg class="board" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><use href="#board-wide"/></svg>
+            <p class="caption caption--wide" id="script-caption"></p>
+          </div>
+          <div class="demo__transcript">
+            <div class="demo__head">
+              <h3 class="h3">Transcript</h3>
+              <span class="legend"><span class="filler">filler</span><span class="pause">pause</span></span>
+            </div>
+            <p class="transcript" id="transcript" lang="hi-Latn"></p>
+            <label class="switch-row">
+              <span>
+                <strong>Cut fillers and long pauses</strong>
+                <small>Saves 3 min 40 s on a 45-minute class. The original is always kept.</small>
+              </span>
+              <input type="checkbox" class="switch" id="cut-fillers" checked>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Basics -->
+    <section class="section section--surface" id="basics">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">The basics, done properly</p>
+          <h2 class="h1">A cleaner video, without opening an editor.</h2>
+        </header>
+        <ul class="feature-grid">
+          <li class="card feature">
+            <span class="feature__icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6"/></svg></span>
+            <h3 class="h3">Zoom where you write</h3>
+            <p>1.6x to 2.2x, following your pen. Never more than one zoom every 2 seconds.</p>
+          </li>
+          <li class="card feature">
+            <span class="feature__icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l12 8.5-5.5 1L9 18 5 3Z"/></svg></span>
+            <h3 class="h3">Clean cursor</h3>
+            <p>A smoothed pointer path that hides itself when it isn't moving.</p>
+          </li>
+          <li class="card feature">
+            <span class="feature__icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l8 6-8 6V6ZM13 6l8 6-8 6V6Z"/></svg></span>
+            <h3 class="h3">Silent writing, sped up</h3>
+            <p>Long stretches of writing without talking play at 1.5x or 2x.</p>
+          </li>
+          <li class="card feature">
+            <span class="feature__icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m16 15 5 5m0-5-5 5"/></svg></span>
+            <h3 class="h3">Fillers cut</h3>
+            <p>"umm", "matlab", "toh" and long pauses removed in an optional version.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section class="section" id="privacy">
+      <div class="wrap privacy">
+        <div>
+          <p class="eyebrow">Private by design</p>
+          <h2 class="h1">Your class stays <mark class="hl">on your Mac.</mark></h2>
+        </div>
+        <ul class="privacy__list">
+          <li class="card">
+            <h3 class="h3">Processed on your Mac</h3>
+            <p>Recording, transcription, captions, filler cuts and reels all run on your Mac, and work offline.</p>
+          </li>
+          <li class="card">
+            <h3 class="h3">Only text for AI notes</h3>
+            <p>For AI notes, only the transcript text is sent. Never your video or your voice. Prefer none at all? Switch on basic notes.</p>
+          </li>
+          <li class="card">
+            <h3 class="h3">No tracking</h3>
+            <p>No telemetry and no account needed to start. Your lectures are plain folders you can move or back up.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section class="section section--surface" id="pricing">
+      <div class="wrap">
+        <header class="section__head section__head--row">
+          <div>
+            <p class="eyebrow">Pricing</p>
+            <h2 class="h1">Simple plans, <mark class="hl">priced for India.</mark></h2>
+            <p class="lead">Recording, captions in all three scripts and filler cuts are free forever. Pay only for AI notes and reels at scale.</p>
+          </div>
+          <div class="pricing__controls">
+            <div class="pills" role="radiogroup" aria-label="Billing period" id="period-toggle">
+              <button role="radio" aria-checked="true" data-period="monthly">Monthly</button>
+              <button role="radio" aria-checked="false" data-period="yearly">Yearly · <span id="yearly-saving">save 30%</span></button>
+            </div>
+            <div class="pills pills--compact" role="radiogroup" aria-label="Currency" id="currency-toggle">
+              <button role="radio" aria-checked="true" data-currency="inr" aria-label="Indian rupees">₹ INR</button>
+              <button role="radio" aria-checked="false" data-currency="usd" aria-label="US dollars">$ USD</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="plans" id="plans"></div>
+
+        <div class="card pack">
+          <span class="feature__icon feature__icon--hl"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+          <div>
+            <strong id="pack-title">Need more AI lectures? 25 credits for ₹149.</strong>
+            <p>Works on any plan, including Free. Credits last 12 months. 7-day refund.</p>
+          </div>
+        </div>
+
+        <p class="fineprint">One AI lecture credit covers AI notes and AI reel picking for one class up to 90 minutes. Hard monthly caps, no automatic overage charges. If a plan ends you drop to Free and keep everything you made. <strong>The preview is free; paid plans open with version 1.0.</strong></p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="wrap faq">
+        <div>
+          <p class="eyebrow">FAQ</p>
+          <h2 class="h1">Questions teachers ask.</h2>
+        </div>
+        <div class="faq__list">
+          <details class="card">
+            <summary>Which Macs does Boardlight work on?</summary>
+            <p>Macs with Apple silicon (M1 or newer) running macOS 14 Sonoma or later. An M1 with 8 GB of RAM processes a 60-minute class in under 15 minutes.</p>
+          </details>
+          <details class="card">
+            <summary>Does it work with my whiteboard app and pen tablet?</summary>
+            <p>Yes. Boardlight records any display or window, so it works with Excalidraw, OneNote, a PDF annotator or slides. It follows your pen or mouse to zoom where you write.</p>
+          </details>
+          <details class="card">
+            <summary>Is my video uploaded anywhere?</summary>
+            <p>No. Everything runs on your Mac. For AI notes, only the transcript text is sent to write headings and key points. Basic notes never send anything.</p>
+          </details>
+          <details class="card">
+            <summary>What is an AI lecture credit?</summary>
+            <p>One credit covers AI notes and AI reel picking for one class up to 90 minutes; longer classes use 2. Regenerating notes is free twice per class. Without credits you still get basic notes made on your Mac.</p>
+          </details>
+          <details class="card">
+            <summary>Can I pay with UPI?</summary>
+            <p>Yes. In India, payments go through Razorpay with UPI, cards and net banking. Institute plans get one invoice with GST details. Paid plans open with version 1.0.</p>
+          </details>
+          <details class="card">
+            <summary>What about Windows, or a camera filming a real whiteboard?</summary>
+            <p>Not yet. Version 1 is for screen and pen-tablet teaching on a Mac.</p>
+          </details>
+          <details class="card">
+            <summary>What can I do in this preview?</summary>
+            <p>The preview shows the complete app with sample classes: the library, notes, reels, full video, settings and plans. Real recording, transcription and exports arrive in the next builds, and the app will update itself.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section section--download" id="download">
+      <div class="wrap">
+        <div class="download card card--shadow-lg">
+          <img class="download__icon" src="assets/app-icon-512.png" alt="" width="128" height="128">
+          <h2 class="display display--sm">Record your <mark class="hl">first class.</mark></h2>
+          <p class="lead">Download Boardlight for Mac. It's free to start.</p>
+          <a class="btn btn--primary btn--xl" id="download-button" href="downloads/Boardlight.dmg" download="Boardlight.dmg">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+            Download Boardlight <span data-release="version">0.1.0</span>
+          </a>
+          <p class="meta"><span data-release="size">2.5 MB</span> · macOS 14 or later · Apple silicon · <span data-release="date">Released 13 Dec 2026</span></p>
+          <p class="meta meta--warn" data-not-mac hidden>You're not on a Mac. Boardlight runs on macOS, so open this page on your Mac to install it.</p>
+
+          <ol class="install">
+            <li><span class="install__n">1</span><div><strong>Open the download</strong><p>Double-click <code>Boardlight.dmg</code> in your Downloads folder.</p></div></li>
+            <li><span class="install__n">2</span><div><strong>Drag to Applications</strong><p>Drop the Boardlight icon onto the Applications folder.</p></div></li>
+            <li><span class="install__n">3</span><div><strong>Open Boardlight</strong><p>This preview isn't notarized yet. If macOS asks, right-click the app and choose <em>Open</em>.</p></div></li>
+          </ol>
+
+          <details class="checksum">
+            <summary>Verify the download (SHA-256)</summary>
+            <div class="checksum__row">
+              <code id="sha">…</code>
+              <button class="btn btn--secondary btn--sm" type="button" id="copy-sha">Copy</button>
+            </div>
+            <p class="meta">In Terminal: <code>shasum -a 256 ~/Downloads/Boardlight.dmg</code></p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div>
+        <a class="wordmark" href="#top" aria-label="Boardlight home">
+          <svg class="brandmark" viewBox="0 0 100 100" aria-hidden="true"><use href="#brandmark"/></svg>
+          <span>Boardlight</span>
+        </a>
+        <p class="footer__tag">Teach once. Light it up.</p>
+      </div>
+      <nav class="footer__links" aria-label="Footer">
+        <a href="#how">How it works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a href="#download">Download</a>
+      </nav>
+      <p class="footer__fine">Fonts: Bricolage Grotesque, Inter and Noto Sans Devanagari, under the <a href="assets/fonts/Inter-OFL.txt">SIL Open Font License</a>. No cookies, no tracking.</p>
+    </div>
+  </footer>
+
+  <div class="toast toast--live" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Reusable vector art -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="brandmark" viewBox="0 0 100 100">
+        <rect x="14" y="26" width="72" height="62" rx="14" fill="var(--ink)"/>
+        <rect x="10" y="22" width="72" height="62" rx="14" fill="var(--accent)" stroke="var(--ink)" stroke-width="5"/>
+        <path d="M24 62 C36 48 46 70 62 50" fill="none" stroke="var(--on-accent)" stroke-width="6" stroke-linecap="round"/>
+        <path d="M80 4 L84.07 17.93 L98 22 L84.07 26.07 L80 40 L75.93 26.07 L62 22 L75.93 17.93 Z" fill="var(--highlight)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+      </symbol>
+      <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="0.8" fill="#D9D3C7"/></pattern>
+      <symbol id="board-recursion" viewBox="0 0 180 320">
+        <rect width="180" height="320" fill="#FDFCF8"/><rect width="180" height="320" fill="url(#dots)"/>
+        <g font-family="'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive" font-weight="700" fill="#1E2433" text-anchor="middle">
+          <text x="96" y="104" font-size="15">fact(4)</text>
+          <text x="96" y="142" font-size="15">fact(3)</text>
+          <text x="96" y="180" font-size="15">fact(2)</text>
+          <text x="96" y="218" font-size="15">fact(1)</text>
+          <text x="8" y="150" font-size="11" fill="#1F5FBF" text-anchor="start">4×3×2×1</text>
+          <text x="14" y="166" font-size="11" fill="#1F5FBF" text-anchor="start">= 24</text>
+        </g>
+        <g fill="none" stroke="#1E2433" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M96 110 v16 m-5 -5 l5 5 l5 -5"/><path d="M96 148 v16 m-5 -5 l5 5 l5 -5"/><path d="M96 186 v16 m-5 -5 l5 5 l5 -5"/>
+        </g>
+        <ellipse cx="96" cy="213" rx="30" ry="17" fill="none" stroke="#D7263D" stroke-width="2.5"/>
+        <text x="174" y="200" font-family="'Bradley Hand', cursive" font-weight="700" font-size="11" fill="#D7263D" text-anchor="end">base case!</text>
+      </symbol>
+      <symbol id="board-wide" viewBox="0 0 320 180">
+        <rect width="320" height="180" fill="#FDFCF8"/><rect width="320" height="180" fill="url(#dots)"/>
+        <g font-family="'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive" font-weight="700" fill="#1E2433" text-anchor="middle">
+          <text x="160" y="28" font-size="17">fact(4)</text>
+          <text x="160" y="66" font-size="16">fact(3)</text>
+          <text x="160" y="102" font-size="16">fact(2)</text>
+          <text x="62" y="70" font-size="14" fill="#1F5FBF">4 × 3 × 2 × 1</text>
+          <text x="62" y="92" font-size="16" fill="#1F5FBF">= 24</text>
+          <text x="256" y="104" font-size="15" fill="#D7263D">base case!</text>
+        </g>
+        <g fill="none" stroke="#1E2433" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M160 34 v18 m-6 -6 l6 6 l6 -6"/><path d="M160 72 v18 m-6 -6 l6 6 l6 -6"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <script src="assets/release.js"></script>
+  <script src="assets/prices.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
