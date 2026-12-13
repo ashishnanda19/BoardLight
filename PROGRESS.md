@@ -24,7 +24,7 @@ Screenshots: `build/DerivedData/Build/Products/Debug/Boardlight.app/Contents/Mac
 ### How it was tested
 - 12 unit tests pass: every colour token pair against its contrast minimum in light and dark mode (4.5:1 for text, 3:1 for graphics), spec hex values, bundled fonts register and resolve by name, price config matches SPEC 4.6, yearly saving maths, currency detection and formatting, mock data mix, filler/pause parsing, duration formatting.
 - 40 screens rendered in light and dark (80 PNGs in `/screenshots`) and reviewed against the spec. Fixed after review: truncated buttons in the Notes tab, title card colliding with the duration chip on reels, muddy caption outlines (now 3-4 words at a time, thinner outline), menu bar panel overflowing 320 pt, Settings tabs overflowing, switches touching the card edge, credit meter wrapping mid-number, a library gap, 12-hour times without AM/PM, a repeated "your recording is safe" message.
-- Clicked through the fake flow in the running app.
+- Not yet tested by hand: the live click-through (record → countdown → HUD → processing → detail), the menu bar extra, the floating HUD panels and notifications. They build, but I have only rendered the screens, not driven the running app. Please try the flow when you review.
 
 ### Known limits
 - Everything is mock data. No capture, transcription, AI, rendering, payments or file export yet; export buttons show a toast.
