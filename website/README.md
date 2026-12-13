@@ -31,5 +31,5 @@ Any static host works (GitHub Pages, Netlify, Cloudflare Pages, S3). Upload the 
 
 ## Before a public release
 
-- The preview DMG is ad-hoc signed and not notarized, so macOS asks users to right-click and choose Open. A Developer ID signature and notarization remove that step.
+- The preview DMG is ad-hoc signed and not notarized, so macOS blocks it until users click Open Anyway in System Settings → Privacy & Security. A Developer ID signature and notarization remove that step.
 - Paid plans show "Opens with 1.0" and have no checkout yet.
