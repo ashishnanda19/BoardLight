@@ -10,8 +10,8 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     ARCHS: arm64
     ONLY_ACTIVE_ARCH: YES
-    MARKETING_VERSION: "0.1.1"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "3"
 packages:
   BoardlightKit:
     path: Packages/BoardlightKit
@@ -28,6 +28,8 @@ targets:
         product: Library
       - package: BoardlightKit
         product: UI
+      - package: BoardlightKit
+        product: Capture
     info:
       path: App/Info.plist
       properties:

@@ -4,7 +4,7 @@ import SwiftUI
 
 struct ReelsTab: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let lecture: Lecture
     @State private var playing: UUID?
 
@@ -65,7 +65,7 @@ struct ReelsTab: View {
 
 struct ReelColumn: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let lecture: Lecture
     let reel: Reel
     let isPlaying: Bool

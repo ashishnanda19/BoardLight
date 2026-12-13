@@ -9,7 +9,7 @@ enum LectureSort: String, CaseIterable, Identifiable {
 
 struct LibraryView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     @State private var search = ""
     @State private var sort: LectureSort = .newest
 
@@ -28,12 +28,13 @@ struct LibraryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.simulated.contains(.permissionMissing) {
+            if model.simulated.contains(.permissionMissing) || (model.isLive && model.needsScreenPermission && model.visibleLectures.isEmpty) {
                 PermissionMissingView()
             } else if model.visibleLectures.isEmpty {
                 VStack(spacing: 0) {
                     if StateBanners.hasAny(model: model, store: store) {
-                        StateBanners(store: store).padding([.horizontal, .top], Space.xl)
+                        // Minimum width for the same reason as in PermissionMissingView.
+                        StateBanners(store: store).frame(minWidth: 620).padding([.horizontal, .top], Space.xl)
                     }
                     LibraryEmptyState()
                 }
@@ -53,7 +54,7 @@ struct LibraryView: View {
                             ForEach(lectures) { lecture in
                                 Button { model.open(lecture) } label: { card(for: lecture) }
                                     .buttonStyle(.plain)
-                                    .accessibilityHint(lecture.status.isProcessing ? "Shows processing progress" : "Opens notes, reels and video")
+                                    .accessibilityHint(lecture.status.isProcessing ? "Shows processing progress" : (lecture.status == .recorded ? "Plays the recording" : "Opens notes, reels and video"))
                             }
                         }
                     }
@@ -91,6 +92,7 @@ struct LibraryView: View {
             }
             .accessibilityLabel("Sort by \(sort.rawValue)")
             PrimaryButton("Record a class", systemImage: "record.circle") { model.startRecording() }
+                .disabled(model.phase != .idle)
         }
         .padding(.horizontal, Space.xl)
         .padding(.top, Space.xl)
@@ -101,7 +103,8 @@ struct LibraryView: View {
         let all = model.visibleLectures
         let ready = all.filter { $0.status == .ready }.count
         let processing = all.filter(\.status.isProcessing).count
-        var parts = ["\(all.count) classes", "\(ready) ready"]
+        var parts = [all.count == 1 ? "1 class" : "\(all.count) classes"]
+        if !model.isLive || ready > 0 { parts.append("\(ready) ready") }
         if processing > 0 { parts.append("\(processing) processing") }
         return parts.joined(separator: " · ")
     }
@@ -114,7 +117,7 @@ struct LibraryView: View {
             statuses: statuses(lecture),
             progress: progress(lecture)
         ) {
-            LectureThumbnail(topic: lecture.topic)
+            LectureThumbnail(topic: lecture.topic, movie: lecture.movieURL)
         }
     }
 
@@ -127,6 +130,7 @@ struct LibraryView: View {
         switch lecture.status {
         case .processing(_, let p, _): return [.processing(percent: Int(p * 100))]
         case .failed: return [.failed]
+        case .recorded: return [.recorded]
         case .ready:
             var s: [StatusChip.Status] = [lecture.notesMode == .ai ? .notesReady : .basicNotes]
             if !lecture.reels.isEmpty { s.append(.reels(count: lecture.reels.count)) } else { s.append(.videoReady) }
@@ -145,11 +149,13 @@ struct LibraryEmptyState: View {
             EmptyState(
                 headline: "Record your first class.",
                 highlighted: "first class.",
-                message: "Press record and teach the way you always do. When you stop, Boardlight writes your study notes and cuts short reels for you."
+                message: model.isLive
+                    ? "Press record and teach the way you always do. When you stop, your class video is saved here. Notes and reels aren't part of this preview yet."
+                    : "Press record and teach the way you always do. When you stop, Boardlight writes your study notes and cuts short reels for you."
             ) {
                 VStack(spacing: Space.sm) {
                     RecordButton { model.startRecording() }
-                    KeyboardShortcutHint(["⌥", "⌘", "R"], label: "or press")
+                    KeyboardShortcutHint(model.recordShortcut.symbols, label: "or press")
                 }
             }
             HStack(spacing: Space.md) {
@@ -193,7 +199,7 @@ private struct OutcomeStep: View {
 }
 
 #Preview("Library") {
-    let store = MockLectureStore()
+    let store = LectureStore()
     return ThemePreview(padding: 0) {
         MainWindowView(store: store).environmentObject(AppModel(store: store, onboardingComplete: true))
     }
@@ -201,7 +207,7 @@ private struct OutcomeStep: View {
 }
 
 #Preview("Library empty") {
-    let store = MockLectureStore.empty
+    let store = LectureStore.empty
     return ThemePreview(padding: 0) {
         MainWindowView(store: store).environmentObject(AppModel(store: store, onboardingComplete: true))
     }

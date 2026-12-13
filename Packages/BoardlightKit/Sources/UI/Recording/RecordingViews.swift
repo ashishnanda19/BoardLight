@@ -34,7 +34,7 @@ public struct RecordingHUD: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop recording")
-            .help("Stop (⌥⌘R)")
+            .help("Stop (\(model.recordShortcut.display))")
         }
         .padding(.leading, Space.md)
         .padding(.trailing, Space.xs)

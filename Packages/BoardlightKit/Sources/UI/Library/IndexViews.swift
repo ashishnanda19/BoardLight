@@ -5,14 +5,14 @@ import SwiftUI
 /// Sidebar ▸ Notes: every lecture's notes, newest first.
 struct NotesIndexView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
 
     var body: some View {
         let lectures = model.showsEmptyLibrary ? [] : store.lecturesWithNotes
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Notes", subtitle: "\(lectures.count) notes PDFs · \(lectures.reduce(0) { $0 + $1.notesPageCount }) pages")
             if lectures.isEmpty {
-                IndexEmpty(systemImage: "doc.text", title: "No notes yet", message: "Notes appear here after your first class finishes processing.")
+                IndexEmpty(systemImage: "doc.text", title: "No notes yet", message: store.root == nil ? "Notes appear here after your first class finishes processing." : "Making notes from your recordings isn't part of this preview yet.")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: Space.lg)], spacing: Space.lg) {
@@ -62,7 +62,7 @@ private struct NotesTile: View {
 /// Sidebar ▸ Reels: every reel from every lecture.
 struct ReelsIndexView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     @State private var filter: KeepFilter = .all
 
     enum KeepFilter: Hashable { case all, kept, undecided }
@@ -80,7 +80,7 @@ struct ReelsIndexView: View {
                 SegmentedPills(selection: $filter, options: [.init(.all, title: "All"), .init(.kept, title: "Kept"), .init(.undecided, title: "To review")])
             }
             if items.isEmpty {
-                IndexEmpty(systemImage: "rectangle.portrait.on.rectangle.portrait", title: "No reels here", message: "Reels appear here after a class finishes processing.")
+                IndexEmpty(systemImage: "rectangle.portrait.on.rectangle.portrait", title: "No reels here", message: store.root == nil ? "Reels appear here after a class finishes processing." : "Cutting reels from your recordings isn't part of this preview yet.")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 168, maximum: 200), spacing: Space.lg)], alignment: .leading, spacing: Space.lg) {

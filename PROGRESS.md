@@ -68,3 +68,35 @@ Models (about 1.1 GB) download once to `~/Library/Application Support/Boardlight
 - Lenient scoring folds spelling variants with a few rules and a short word list; unlisted variants count as errors, and a few different words could fold together. Strict WER is shown next to it.
 - Stock Whisper writes Hindi in Devanagari. Roman Hinglish captions (Milestone 4) still need a decision: a Hinglish-tuned model converted to Core ML, or transliteration. The romaniser here is for scoring only and is not caption quality.
 - Filler words and pauses are not measured (Milestone 4).
+
+## Milestone 3: Real recording (built; hands-on testing still needed)
+
+Version 0.2.0. Recording is real. Notes, reels and captions are not made from recordings yet, and the app says so.
+
+### What was built
+- `EventLog` package target: pause-aware timeline, `events.json` (pointer and pen position, down and up, scroll, and the time of key presses, never which key), listen-only event tap.
+- `Capture` package target: permissions, screen, window and microphone lists, HEVC + AAC movie writer, ScreenCaptureKit recorder, global shortcut.
+- Library: scans the output folder, one folder per class (`original.mov`, `events.json`, `meta.json`). An interrupted recording is picked up on the next scan. Renaming changes `meta.json` only.
+- App: the menu bar, HUD, countdown and library drive the real recorder. Real permission status, source and microphone pickers, level meter, changeable record shortcut, optional webcam bubble, low-disk warning, playback of recorded classes, save-before-quit.
+- Screenshots and previews still use sample data. Debug ▸ Sample library shows it in the running app.
+
+### How to run
+Build and open the `Boardlight` scheme (`xcodegen generate` first if `project.yml` changed), allow Screen Recording and Microphone, and press ⌥⌘R. Input Monitoring is needed for the pen log. Classes are saved in `~/Movies/Boardlight/`.
+
+### How it was tested
+- Unit tests pass, including: timeline and pauses, event coordinates and privacy, `events.json` round trip, movie writer with generated frames and sound (one continuous file across a pause, and a readable file when never finished), folder scanning, and the record, pause, stop, fail and quit flows against a fake recorder.
+- Live capture test (`BOARDLIGHT_LIVE_CAPTURE=1 swift test --filter LiveCaptureTests`, add `BOARDLIGHT_LIVE_MIC=1` for the microphone): records a window the test creates, pauses midway, and checks duration, size, picture before and after the pause, and sound length. Passed with and without the microphone.
+- Release build launches, shows its window at the normal size and quits cleanly.
+
+### Not tested yet (needs a person at the Mac)
+- Recording a whole display, and that Boardlight's HUD and countdown are left out of it.
+- The pen and pointer log with real input (Input Monitoring was not granted here), and whether a tablet pen is recognised as a pen.
+- The global shortcut, the menu bar panel and its level meter, the HUD, Escape during the countdown, the permission prompts, the webcam bubble, and the shortcut recorder.
+- A long class (an hour or more), and unplugging a display or closing the recorded window.
+
+### Known limits
+- **No code-signing certificate**, so macOS forgets Screen Recording and Input Monitoring permission after each rebuild.
+- The account, plan and AI credits are still mock data.
+- "Launch at login" and the transcription and AI settings still do nothing.
+- A recorded window that is resized keeps the original video size.
+- The webcam bubble is only recorded with a whole display, not with a single window.

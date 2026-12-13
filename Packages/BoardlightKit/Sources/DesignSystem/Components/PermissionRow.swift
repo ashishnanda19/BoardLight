@@ -8,13 +8,15 @@ public struct PermissionRow: View {
     let reason: String
     let systemImage: String
     let status: Status
+    let actionTitle: String
     let openSettings: () -> Void
 
-    public init(title: String, reason: String, systemImage: String, status: Status, openSettings: @escaping () -> Void) {
+    public init(title: String, reason: String, systemImage: String, status: Status, actionTitle: String = "Open Settings", openSettings: @escaping () -> Void) {
         self.title = title
         self.reason = reason
         self.systemImage = systemImage
         self.status = status
+        self.actionTitle = actionTitle
         self.openSettings = openSettings
     }
 
@@ -34,7 +36,7 @@ public struct PermissionRow: View {
             Spacer(minLength: Space.sm)
             statusView
             if status != .granted {
-                SecondaryButton("Open Settings", size: .small, action: openSettings)
+                SecondaryButton(actionTitle, size: .small, action: openSettings)
             }
         }
         .padding(Space.md)

@@ -1,3 +1,5 @@
+import Capture
+import Combine
 import DesignSystem
 import Library
 import SwiftUI
@@ -9,7 +11,7 @@ struct BoardlightApp: App {
     @StateObject private var model: AppModel
 
     init() {
-        let model = AppModel()
+        let model = AppModel(engine: LiveRecordingEngine())
         _model = StateObject(wrappedValue: model)
         AppDelegate.sharedModel = model
     }
@@ -130,8 +132,7 @@ struct MenuBarLabel: View {
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: WindowID.library)
             }
-            .onChange(of: model.lastRecordingFailed) { _, failed in
-                guard failed else { return }
+            .onChange(of: model.attention) { _, _ in
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: WindowID.library)
             }
@@ -144,12 +145,15 @@ struct MenuBarLabel: View {
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     @MainActor static var sharedModel: AppModel?
     private var overlays: RecordingOverlayController?
+    private var hotKey: GlobalHotKey?
+    private var hotKeyObserver: AnyCancellable?
     private var finishedObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             guard let model = Self.sharedModel else { return }
             overlays = RecordingOverlayController(model: model)
+            registerHotKey(for: model)
         }
         UNUserNotificationCenter.current().delegate = self
         finishedObserver = NotificationCenter.default.addObserver(forName: .lectureProcessingFinished, object: nil, queue: .main) { note in
@@ -162,6 +166,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Class folders and permissions may have changed while the user was elsewhere.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            guard let model = Self.sharedModel else { return }
+            model.refreshPermissions()
+            if model.phase == .idle { model.reloadLibrary() }
+        }
+    }
+
+    /// Quitting while recording saves the class first.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            guard let model = Self.sharedModel, model.hasUnsavedRecording else { return .terminateNow }
+            Task { @MainActor in
+                await model.saveBeforeQuitting()
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
+    }
+
+    @MainActor private func registerHotKey(for model: AppModel) {
+        let hotKey = GlobalHotKey { model.toggleRecording() }
+        self.hotKey = hotKey
+        hotKeyObserver = model.$recordShortcut
+            .combineLatest(model.$isEditingShortcut)
+            .removeDuplicates { $0 == $1 }
+            .sink { shortcut, editing in
+                if !hotKey.register(editing ? nil : shortcut) {
+                    model.show("Another app is using \(shortcut.display). Choose a different shortcut in Settings.", kind: .error)
+                }
+            }
+    }
 
     /// "Processing continues in the background with a system notification when it finishes."
     static func notifyFinished(title: String) {

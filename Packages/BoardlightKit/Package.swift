@@ -9,6 +9,8 @@ let package = Package(
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
         .library(name: "Library", targets: ["Library"]),
         .library(name: "UI", targets: ["UI"]),
+        .library(name: "Capture", targets: ["Capture"]),
+        .library(name: "EventLog", targets: ["EventLog"]),
         .library(name: "Transcription", targets: ["Transcription"]),
         .executable(name: "boardlight-asr", targets: ["boardlight-asr"]),
     ],
@@ -26,8 +28,13 @@ let package = Package(
         ),
         .target(
             name: "UI",
-            dependencies: ["DesignSystem", "Library"]
+            dependencies: ["DesignSystem", "Library", "Capture"]
         ),
+        .target(name: "EventLog"),
+        .target(name: "Capture", dependencies: ["EventLog"]),
+        .testTarget(name: "EventLogTests", dependencies: ["EventLog"]),
+        .testTarget(name: "UITests", dependencies: ["UI", "Library", "Capture"]),
+        .testTarget(name: "CaptureTests", dependencies: ["Capture", "EventLog"]),
         .target(
             name: "Transcription",
             dependencies: [.product(name: "WhisperKit", package: "WhisperKit")]

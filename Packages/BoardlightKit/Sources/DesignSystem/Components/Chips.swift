@@ -83,6 +83,7 @@ public struct StatusChip: View {
         case notesReady
         case reels(count: Int)
         case videoReady
+        case recorded
         case failed
         case basicNotes
         case queued
@@ -101,6 +102,8 @@ public struct StatusChip: View {
             Chip(count == 1 ? "1 reel" : "\(count) reels", systemImage: "rectangle.portrait.on.rectangle.portrait")
         case .videoReady:
             Chip("Video ready", systemImage: "play.rectangle.fill", iconTint: Palette.success)
+        case .recorded:
+            Chip("Recorded", systemImage: "record.circle", iconTint: Palette.success)
         case .failed:
             Chip("Failed", systemImage: "exclamationmark.triangle.fill", iconTint: Palette.danger, borderTint: Palette.danger)
         case .basicNotes:

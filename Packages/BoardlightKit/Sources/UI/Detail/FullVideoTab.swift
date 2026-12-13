@@ -4,7 +4,7 @@ import SwiftUI
 
 struct FullVideoTab: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let lecture: Lecture
 
     @State private var position: TimeInterval = 1012

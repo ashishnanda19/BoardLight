@@ -1,3 +1,4 @@
+import Capture
 import DesignSystem
 import Library
 import SwiftUI
@@ -5,10 +6,10 @@ import SwiftUI
 /// Settings, used both in the main window (sidebar) and in the standard Settings window (⌘,).
 public struct SettingsView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let embedded: Bool
 
-    public init(store: MockLectureStore, embedded: Bool = false) {
+    public init(store: LectureStore, embedded: Bool = false) {
         self.store = store
         self.embedded = embedded
     }
@@ -150,18 +151,18 @@ struct RecordingSettings: View {
             }
             SettingsGroup("Sources") {
                 SettingRow("Default display") {
-                    PillMenu(CaptureSource.all[model.selectedDisplay].name, systemImage: "display") {
-                        ForEach(CaptureSource.all) { s in Button(s.name) { model.selectedDisplay = s.id } }
+                    PillMenu(model.currentSource?.name ?? "No screen found", systemImage: "display") {
+                        ForEach(model.sources) { s in Button(s.name) { model.selectedSourceID = s.id } }
                     }
                 }
                 RowDivider()
                 SettingRow("Microphone") {
-                    PillMenu(microphones[model.selectedMic], systemImage: "mic") {
-                        ForEach(microphones.indices, id: \.self) { i in Button(microphones[i]) { model.selectedMic = i } }
+                    PillMenu(model.currentMicrophone?.name ?? "No microphone", systemImage: "mic") {
+                        ForEach(model.microphones) { mic in Button(mic.name) { model.chooseMicrophone(mic.id) } }
                     }
                 }
                 RowDivider()
-                SettingRow("Webcam", detail: "Adds a small round webcam bubble to the recording.") {
+                SettingRow("Webcam", detail: "Adds a small round webcam bubble when you record a whole display.") {
                     InkSwitch(isOn: $model.webcamEnabled, label: "Webcam")
                 }
             }
@@ -171,6 +172,7 @@ struct RecordingSettings: View {
                 }
             }
         }
+        .task { await model.refreshSources() }
     }
 }
 
@@ -222,7 +224,7 @@ struct CaptionSettings: View {
 
 struct AISettings: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsGroup("What uses AI credits") {
@@ -371,7 +373,7 @@ private struct LicenceRow: View {
 
 struct AccountPanel: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
 
     var body: some View {
         let account = store.account

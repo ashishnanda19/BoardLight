@@ -1,3 +1,4 @@
+import Capture
 import DesignSystem
 import Library
 import SwiftUI
@@ -41,7 +42,14 @@ extension BoardTopic {
 struct LectureThumbnail: View {
     let topic: BoardTopic
     var showsPen = false
-    var body: some View { BoardThumbnail(topic.sketch, showsPen: showsPen) }
+    var movie: URL?
+    var body: some View {
+        if let movie {
+            VideoThumbnail(url: movie)
+        } else {
+            BoardThumbnail(topic.sketch, showsPen: showsPen)
+        }
+    }
 }
 
 /// The vertical reel frame: the board zoomed in and cropped around where the pen was.
@@ -58,7 +66,7 @@ struct ReelFrame: View {
 
 struct CreditMeter: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
 
     var body: some View {
         let account = store.account
@@ -200,13 +208,54 @@ struct FolderPicker: View {
     }
 }
 
-/// The ⌥⌘R shortcut with a Change button (recording the new shortcut lands in Milestone 3).
+/// The record shortcut with a Change button that listens for the new one.
 struct ShortcutField: View {
+    @EnvironmentObject var model: AppModel
+    @State private var monitor: Any?
+
     var body: some View {
         HStack(spacing: Space.sm) {
-            KeyboardShortcutHint(["⌥", "⌘", "R"])
-            SecondaryButton("Change", size: .small) {}
+            if model.isEditingShortcut {
+                Text("Press the new shortcut, or Esc").textStyle(.small).foregroundStyle(Palette.muted)
+                SecondaryButton("Cancel", size: .small) { finish() }
+            } else {
+                KeyboardShortcutHint(model.recordShortcut.symbols)
+                SecondaryButton("Change", size: .small) { listen() }
+            }
         }
+        .onDisappear { finish() }
+    }
+
+    private func listen() {
+        model.isEditingShortcut = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 { finish(); return nil }   // Esc
+            let shortcut = RecordShortcut(keyCode: UInt32(event.keyCode), modifiers: event.modifierFlags, keyLabel: Self.label(for: event))
+            if shortcut.isValid && !shortcut.keyLabel.isEmpty {
+                model.recordShortcut = shortcut
+                finish()
+            } else {
+                model.show("Use ⌘, ⌥ or ⌃ together with a key.", kind: .info)
+            }
+            return nil
+        }
+    }
+
+    private func finish() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        model.isEditingShortcut = false
+    }
+
+    private static func label(for event: NSEvent) -> String {
+        let named: [UInt16: String] = [
+            49: "Space", 36: "↩", 48: "⇥", 51: "⌫", 123: "←", 124: "→", 125: "↓", 126: "↑",
+            122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8",
+            101: "F9", 109: "F10", 103: "F11", 111: "F12",
+        ]
+        if let name = named[event.keyCode] { return name }
+        // The character on the key without ⌥ or ⌃ applied to it.
+        return (event.characters(byApplyingModifiers: []) ?? "").uppercased()
     }
 }
 
@@ -250,20 +299,27 @@ struct PillMenu<Content: View>: View {
     }
 }
 
-// MARK: - Mock capture sources
+// MARK: - Capture sources
 
-struct CaptureSource: Identifiable, Hashable {
-    let id: Int
-    let name: String
-    let detail: String
-    let topic: BoardTopic
-    let isWindow: Bool
+/// The picture beside a display or window in the source list.
+struct SourceThumbnail: View {
+    let source: CaptureSourceInfo?
 
-    static let all: [CaptureSource] = [
-        CaptureSource(id: 0, name: "Built-in Retina Display", detail: "3024 × 1964", topic: .recursion, isWindow: false),
-        CaptureSource(id: 1, name: "LG UltraFine", detail: "3840 × 2160", topic: .sql, isWindow: false),
-        CaptureSource(id: 2, name: "Excalidraw", detail: "Safari window", topic: .trigonometry, isWindow: true),
-    ]
+    var body: some View {
+        if let image = source?.thumbnail {
+            Image(decorative: image, scale: 1).resizable().scaledToFill()
+        } else {
+            BoardThumbnail(sketch)
+        }
+    }
+
+    /// Board drawings stand in for the sample sources.
+    private var sketch: BoardSketch {
+        switch source?.id {
+        case "sample:0": .recursionTree
+        case "sample:1": .sqlJoin
+        case "sample:2": .triangle
+        default: .blank
+        }
+    }
 }
-
-let microphones = ["MacBook Pro Microphone", "Boya BY-M1 (USB)", "AirPods Pro"]

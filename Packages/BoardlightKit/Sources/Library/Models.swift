@@ -62,6 +62,8 @@ public enum FailureReason: String, Codable, Sendable {
 public enum LectureStatus: Hashable, Sendable {
     case processing(step: ProcessingStep, progress: Double, minutesLeft: Int)
     case ready
+    /// Video saved; notes, reels and captions haven't been made from it.
+    case recorded
     case failed(step: ProcessingStep, reason: FailureReason)
 
     public var isProcessing: Bool {
@@ -171,8 +173,16 @@ public struct Lecture: Identifiable, Hashable, Sendable {
     public var fillerSavings: TimeInterval
     public var noWritingDetected: Bool
     public var notesPageCount: Int
+    /// The class folder on disk. nil for sample data.
+    public var folder: URL?
+    /// The display or window that was recorded.
+    public var sourceName: String?
+    /// Whether pen and pointer movements were logged.
+    public var inputLogged: Bool
 
-    public init(id: UUID = UUID(), title: String, recordedAt: Date, duration: TimeInterval, status: LectureStatus, topic: BoardTopic, notesMode: NotesMode = .ai, script: CaptionScript = .hinglish, sections: [NotesSection] = [], reels: [Reel] = [], transcripts: [CaptionScript: [TranscriptParagraph]] = [:], fillerSavings: TimeInterval = 0, noWritingDetected: Bool = false, notesPageCount: Int = 0) {
+    public var movieURL: URL? { folder?.appending(path: "original.mov") }
+
+    public init(id: UUID = UUID(), title: String, recordedAt: Date, duration: TimeInterval, status: LectureStatus, topic: BoardTopic, notesMode: NotesMode = .ai, script: CaptionScript = .hinglish, sections: [NotesSection] = [], reels: [Reel] = [], transcripts: [CaptionScript: [TranscriptParagraph]] = [:], fillerSavings: TimeInterval = 0, noWritingDetected: Bool = false, notesPageCount: Int = 0, folder: URL? = nil, sourceName: String? = nil, inputLogged: Bool = false) {
         self.id = id
         self.title = title
         self.recordedAt = recordedAt
@@ -187,6 +197,9 @@ public struct Lecture: Identifiable, Hashable, Sendable {
         self.fillerSavings = fillerSavings
         self.noWritingDetected = noWritingDetected
         self.notesPageCount = notesPageCount
+        self.folder = folder
+        self.sourceName = sourceName
+        self.inputLogged = inputLogged
     }
 
     /// Under a minute: too short for reels.

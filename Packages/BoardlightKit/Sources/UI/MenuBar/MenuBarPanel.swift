@@ -1,3 +1,4 @@
+import Capture
 import DesignSystem
 import Library
 import SwiftUI
@@ -22,11 +23,11 @@ public struct MenuBarPanel: View {
                 statusChip
             }
 
-            if model.simulated.contains(.permissionMissing) {
+            if model.needsScreenPermission {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("Screen Recording is off").textStyle(.bodySemibold).foregroundStyle(Palette.ink)
                     Text("Turn on Boardlight in System Settings to record your board.").textStyle(.small).foregroundStyle(Palette.muted)
-                    SecondaryButton("Open Settings", size: .small) { openPrivacy("Privacy_ScreenCapture") }
+                    SecondaryButton(model.permission(.screenRecording) == .notAsked ? "Allow" : "Open Settings", size: .small) { model.allow(.screenRecording) }
                 }
                 .padding(Space.sm)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,6 +36,7 @@ public struct MenuBarPanel: View {
 
             VStack(spacing: Space.xs) {
                 RecordButton(isRecording: model.isRecordingActive, diameter: 72) { model.toggleRecording() }
+                    .disabled(model.phase == .starting || model.phase == .saving)
                 if model.isRecordingActive {
                     Text(Format.duration(model.elapsed))
                         .font(.bl(.bricolageExtraBold, size: 28)).monospacedDigit()
@@ -43,17 +45,17 @@ public struct MenuBarPanel: View {
                         SecondaryButton(model.phase == .paused ? "Resume" : "Pause", systemImage: model.phase == .paused ? "play.fill" : "pause.fill", size: .small) { model.togglePause() }
                     }
                 } else {
-                    Text("Start recording").textStyle(.bodySemibold).foregroundStyle(Palette.ink)
-                    KeyboardShortcutHint(["⌥", "⌘", "R"])
+                    Text(model.phase == .saving ? "Saving your class…" : "Start recording").textStyle(.bodySemibold).foregroundStyle(Palette.ink)
+                    KeyboardShortcutHint(model.recordShortcut.symbols)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, Space.xs)
 
-            if model.simulated.contains(.diskAlmostFull) {
+            if model.isDiskAlmostFull {
                 HStack(spacing: Space.xs) {
                     Image(systemName: "internaldrive").foregroundStyle(Palette.ink)
-                    Text("3.2 GB free: about 45 min of recording").textStyle(.small).foregroundStyle(Palette.ink)
+                    Text(DiskSpace.short(model.freeDiskBytes)).textStyle(.small).foregroundStyle(Palette.ink)
                 }
                 .padding(Space.xs)
                 .frame(maxWidth: .infinity)
@@ -65,8 +67,8 @@ public struct MenuBarPanel: View {
                 sourcePicker
                 FieldLabel("Microphone")
                 HStack(spacing: Space.sm) {
-                    PillMenu(microphones[model.selectedMic], systemImage: "mic", fill: true) {
-                        ForEach(microphones.indices, id: \.self) { i in Button(microphones[i]) { model.selectedMic = i } }
+                    PillMenu(model.currentMicrophone?.name ?? "No microphone", systemImage: "mic", fill: true) {
+                        ForEach(model.microphones) { mic in Button(mic.name) { model.chooseMicrophone(mic.id) } }
                     }
                     LevelMeter(level: model.micLevel, bars: 10).fixedSize()
                 }
@@ -74,7 +76,7 @@ public struct MenuBarPanel: View {
                 TextField("e.g. Recursion: notes for tomorrow", text: $model.lectureTitle)
                     .textFieldStyle(.ink)
             }
-            .disabled(model.isRecordingActive)
+            .disabled(model.phase != .idle)
 
             Rectangle().fill(Palette.line).frame(height: 1)
             HStack {
@@ -88,38 +90,45 @@ public struct MenuBarPanel: View {
         .padding(Space.md)
         .frame(width: Size.menuBarPanelWidth)
         .background(Palette.background)
+        .background(WindowVisibility(shown: model.panelDidOpen, hidden: model.panelDidClose))
     }
 
     private var statusChip: some View {
         switch model.phase {
         case .idle: Chip("Ready", dot: Palette.success)
         case .countdown(let n): Chip("Starting in \(n)", dot: Palette.accent)
+        case .starting: Chip("Starting…", dot: Palette.accent)
+        case .saving: Chip("Saving…", dot: Palette.accent)
         case .recording: Chip("Recording", dot: Palette.danger)
         case .paused: Chip("Paused", dot: Palette.muted)
         }
     }
 
     private var sourcePicker: some View {
-        let current = CaptureSource.all[model.selectedDisplay]
+        let current = model.currentSource
         return VStack(spacing: Space.xs) {
             Button { withAnimation(Motion.spring) { showSources.toggle() } } label: {
                 SourceRow(source: current, selected: false, trailing: showSources ? "chevron.up" : "chevron.down")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Recording source: \(current.name)")
+            .accessibilityLabel("Recording source: \(current?.name ?? "none")")
             if showSources {
-                VStack(spacing: 2) {
-                    ForEach(CaptureSource.all) { source in
-                        Button {
-                            model.selectedDisplay = source.id
-                            withAnimation(Motion.spring) { showSources = false }
-                        } label: {
-                            SourceRow(source: source, selected: source.id == model.selectedDisplay, trailing: nil)
+                ScrollView {
+                    VStack(spacing: 2) {
+                        ForEach(model.sources) { source in
+                            Button {
+                                model.selectedSourceID = source.id
+                                withAnimation(Motion.spring) { showSources = false }
+                            } label: {
+                                SourceRow(source: source, selected: source.id == current?.id, trailing: nil)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(4)
                 }
-                .padding(4)
+                // About four rows, then scroll.
+                .frame(height: min(CGFloat(model.sources.count) * 50 + 8, 208))
                 .inkBordered(fill: Palette.surface, cornerRadius: Radius.inner, lineWidth: 1.5)
             }
         }
@@ -135,23 +144,23 @@ private struct FieldLabel: View {
 }
 
 private struct SourceRow: View {
-    let source: CaptureSource
+    let source: CaptureSourceInfo?
     let selected: Bool
     let trailing: String?
 
     var body: some View {
         HStack(spacing: Space.sm) {
-            LectureThumbnail(topic: source.topic)
+            SourceThumbnail(source: source)
                 .frame(width: 56, height: 35)
                 .clipShape(RoundedRectangle(cornerRadius: 5))
                 .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Palette.ink, lineWidth: 1.5))
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
-                    Image(systemName: source.isWindow ? "macwindow" : "display").font(.system(size: 10, weight: .semibold))
-                    Text(source.name).textStyle(.smallSemibold).lineLimit(1)
+                    Image(systemName: source?.isWindow == true ? "macwindow" : "display").font(.system(size: 10, weight: .semibold))
+                    Text(source?.name ?? "No screen found").textStyle(.smallSemibold).lineLimit(1)
                 }
                 .foregroundStyle(Palette.ink)
-                Text(source.detail).textStyle(.caption).foregroundStyle(Palette.muted)
+                Text(source?.detail ?? "Allow Screen Recording first").textStyle(.caption).foregroundStyle(Palette.muted).lineLimit(1)
             }
             Spacer(minLength: 0)
             if let trailing {

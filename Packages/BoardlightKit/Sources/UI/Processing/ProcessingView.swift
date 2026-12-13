@@ -5,7 +5,7 @@ import SwiftUI
 /// Shown right after stopping a recording, and when a processing (or failed) lecture is opened.
 struct ProcessingView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let lectureID: UUID
 
     var body: some View {
@@ -75,7 +75,7 @@ struct ProcessingView: View {
                     PrimaryButton("Retry", systemImage: "arrow.clockwise", size: .small) { store.retry(lecture.id) }
                 }
             }
-        case .ready:
+        case .ready, .recorded:
             EmptyView()
         }
     }
@@ -141,6 +141,8 @@ struct ProcessingView: View {
                 if step.rawValue < failedStep.rawValue { state = .done; detail = details[step]?.done }
                 else if step == failedStep { state = .failed; detail = reason == .renderFailed ? "Reel 3 of 4 couldn't be rendered" : "Stopped" }
                 else { state = .pending }
+            case .recorded:
+                state = .pending
             case .ready:
                 state = .done
                 detail = details[step]?.done

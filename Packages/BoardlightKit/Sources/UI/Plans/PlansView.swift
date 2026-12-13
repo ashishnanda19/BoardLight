@@ -4,7 +4,7 @@ import SwiftUI
 
 struct PlansView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     @State private var period: BillingPeriod = .monthly
 
     var body: some View {
@@ -207,7 +207,7 @@ private struct RecommendedShadow: ViewModifier {
 /// Shown when an AI job starts without credits. Never a dead end: basic notes are always offered.
 struct UpgradeSheet: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     @Environment(\.dismiss) private var dismiss
     @State private var choice: Choice = .pack
 

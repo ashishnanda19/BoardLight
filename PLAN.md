@@ -45,3 +45,25 @@ A command-line tool that transcribes a folder of Hinglish lecture recordings on 
 - **How WER handles Hinglish:** speech in Hinglish can be written in Devanagari or Roman letters, with many Roman spellings. Two numbers are reported. *Strict* compares words as written (ignoring case and punctuation). *Lenient* converts Devanagari to Roman and folds common spelling variants, so "nahin"/"nahi" or "achha"/"acha" do not count as errors. The 20% gate uses the lenient number. An English technical word that comes back in Devanagari ("रिकर्शन" for "recursion") still counts as an error, because SPEC requires those words in Latin letters.
 - **Language is auto-detected by default.** In the smoke test, forcing Hindi made `large-v3 turbo` return nothing at all for English speech. `--language hi` is still available to compare on real lectures.
 - **Roman Hinglish captions are not solved by this milestone.** Stock Whisper writes Hindi in Devanagari. Producing the Roman Hinglish script (Milestone 4) needs either a Hinglish-tuned Whisper model converted to Core ML or a transliteration step. The spike's results decide which.
+
+## Milestone 3: Real recording
+
+### Goal
+Recording is real: a chosen display or window plus the microphone go into one video file per class, with an event log beside it. The menu bar, HUD, shortcut and library drive and show the real thing. Notes, reels and transcripts are not made yet (Milestones 4 to 6), and the app says so instead of showing sample content.
+
+### Steps
+1. `EventLog` package target: recording timeline (pause-aware), input events, `events.json`, and a listen-only event tap.
+2. `Capture` package target: permissions, source and microphone lists, movie writer, ScreenCaptureKit recorder, global shortcut.
+3. `Library`: lecture folders (`meta.json`), scanning, recovery of an interrupted recording. `MockLectureStore` becomes `LectureStore` with a sample-data mode (screenshots, previews, Debug menu).
+4. `UI` and app: real sources, mic level, permission rows, shortcut recorder, webcam bubble, disk-space warnings, video playback for recorded classes.
+5. Tests: timeline, event privacy and coordinates, `events.json` round trip, folder scan and recovery, and the movie writer with generated frames and audio (including pause). A live capture test records a window the test itself creates.
+
+### Decisions that would be expensive to change later (please check)
+- **`events.json` format (version 1).** `t` is seconds on the video's timeline (pauses removed). `x`, `y` are relative to the captured area: 0,0 top left, 1,1 bottom right (outside that range means outside the picture). Types: `move`, `down`, `up`, `scroll`, `key`. `source` is `pen` or `mouse`, with pen `pressure`. A `key` event carries only its time: the key itself is never read. Pointer moves are limited to 60 per second.
+- **Lecture folder:** `~/Movies/Boardlight/<date time>/` with `original.mov`, `events.json`, `meta.json`. Renaming a class changes `meta.json`, not the folder name, so paths stay stable.
+- **Video:** HEVC in a `.mov`, up to 30 frames a second, longest side at most 2560 pixels, AAC voice. Written in 10-second fragments so a crash keeps everything up to the last fragment.
+- **Capture pipeline:** ScreenCaptureKit for the picture and AVCaptureSession for the microphone (ScreenCaptureKit only records the microphone from macOS 15; SPEC requires macOS 14), joined by one `AVAssetWriter` so pause and resume give one continuous file.
+- **Boardlight leaves itself out of recordings** with a content filter that excludes the whole app. The `sharingType = .none` used in Milestone 1 is ignored by ScreenCaptureKit on macOS 15 and later.
+- **Webcam** is a small round window on screen that gets recorded with the display. It is not added when recording a single window.
+- **Signing (needs you).** This Mac has no code-signing certificate, so builds are signed ad hoc and macOS forgets Screen Recording and Input Monitoring permission after every rebuild. Signing in to Xcode with an Apple ID gives a free "Apple Development" certificate that fixes it. Until then, expect to grant permissions again after each new build.
+- **Bundle identifier** `app.boardlight.mac` is still a placeholder. Permissions are now tied to it; it should be final before anyone else installs the app.

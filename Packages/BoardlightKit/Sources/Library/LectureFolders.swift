@@ -1,0 +1,116 @@
+import AVFoundation
+import Foundation
+
+/// meta.json inside a class folder.
+public struct LectureMeta: Codable, Equatable, Sendable {
+    public static let currentVersion = 1
+
+    public enum State: String, Codable, Sendable {
+        /// Written when recording starts. Still this afterwards means the app didn't get to finish.
+        case recording
+        case recorded
+    }
+
+    public var version: Int
+    public var id: UUID
+    public var title: String
+    public var recordedAt: Date
+    public var duration: TimeInterval
+    public var state: State
+    public var script: CaptionScript
+    public var source: String
+    public var inputLogged: Bool
+
+    public init(id: UUID = UUID(), title: String, recordedAt: Date, duration: TimeInterval = 0, state: State = .recording, script: CaptionScript, source: String, inputLogged: Bool = false) {
+        self.version = Self.currentVersion
+        self.id = id
+        self.title = title
+        self.recordedAt = recordedAt
+        self.duration = duration
+        self.state = state
+        self.script = script
+        self.source = source
+        self.inputLogged = inputLogged
+    }
+}
+
+public enum LectureFolders {
+    public static let metaName = "meta.json"
+    public static let movieName = "original.mov"
+
+    /// A new folder named after the date and time, e.g. "2026-12-13 10-30".
+    public static func create(in root: URL, date: Date) throws -> URL {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH-mm"
+        let base = formatter.string(from: date)
+        var name = base
+        var number = 2
+        while FileManager.default.fileExists(atPath: root.appending(path: name).path) {
+            name = "\(base) \(number)"
+            number += 1
+        }
+        let folder = root.appending(path: name, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        return folder
+    }
+
+    public static func write(_ meta: LectureMeta, to folder: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(meta).write(to: folder.appending(path: metaName), options: .atomic)
+    }
+
+    public static func meta(in folder: URL) -> LectureMeta? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let data = try? Data(contentsOf: folder.appending(path: metaName)) else { return nil }
+        return try? decoder.decode(LectureMeta.self, from: data)
+    }
+
+    /// Keeps a renamed title or changed caption script.
+    static func save(_ lecture: Lecture) {
+        guard let folder = lecture.folder, var meta = meta(in: folder) else { return }
+        guard meta.title != lecture.title || meta.script != lecture.script else { return }
+        meta.title = lecture.title
+        meta.script = lecture.script
+        try? write(meta, to: folder)
+    }
+
+    /// Every class folder in `root`, newest first. Folders can be moved or copied in and out freely.
+    public static func scan(_ root: URL, excluding recording: URL? = nil) -> [Lecture] {
+        let children = (try? FileManager.default.contentsOfDirectory(
+            at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+        var seen = Set<UUID>()
+        return children.compactMap { folder -> Lecture? in
+            guard folder.lastPathComponent != recording?.lastPathComponent,
+                  var meta = meta(in: folder),
+                  FileManager.default.fileExists(atPath: folder.appending(path: movieName).path) else { return nil }
+            if meta.state == .recording {
+                // Interrupted (crash or power cut): keep whatever reached the disk.
+                let seconds = readableSeconds(folder.appending(path: movieName))
+                guard seconds > 0 else { return nil }
+                meta.duration = seconds
+                meta.state = .recorded
+                try? write(meta, to: folder)
+            }
+            // A copied folder has the same id as the original.
+            let id = seen.insert(meta.id).inserted ? meta.id : UUID()
+            return Lecture(id: id, title: meta.title, recordedAt: meta.recordedAt, duration: meta.duration,
+                           status: .recorded, topic: .empty, script: meta.script,
+                           folder: folder, sourceName: meta.source, inputLogged: meta.inputLogged)
+        }
+        .sorted { $0.recordedAt > $1.recordedAt }
+    }
+
+    private static func readableSeconds(_ url: URL) -> Double {
+        guard let file = try? AVAudioPlayer(contentsOf: url) else {
+            // No sound track: ask for the picture's length.
+            let seconds = AVURLAsset(url: url).duration.seconds
+            return seconds.isFinite ? seconds : 0
+        }
+        return file.duration
+    }
+}

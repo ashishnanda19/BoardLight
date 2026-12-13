@@ -1,3 +1,4 @@
+import Capture
 import DesignSystem
 import Library
 import SwiftUI
@@ -5,18 +6,28 @@ import SwiftUI
 /// Library-level banners for the states in SPEC 3.9 that aren't tied to one lecture.
 struct StateBanners: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
 
     /// Whether any banner would show (so callers don't leave an empty gap).
-    @MainActor static func hasAny(model: AppModel, store: MockLectureStore) -> Bool {
+    @MainActor static func hasAny(model: AppModel, store: LectureStore) -> Bool {
         model.lastRecordingFailed || store.account.status != .active || store.account.isOut
-            || model.simulated.contains(.diskAlmostFull) || model.simulated.contains(.offline)
+            || model.isDiskAlmostFull || model.simulated.contains(.offline) || showsPermission(model: model)
+    }
+
+    /// With classes in the library, a missing permission is a banner rather than a full screen.
+    @MainActor static func showsPermission(model: AppModel) -> Bool {
+        model.isLive && model.needsScreenPermission
     }
 
     var body: some View {
         VStack(spacing: Space.sm) {
             if model.lastRecordingFailed {
                 RecordingFailedBanner()
+            }
+            if Self.showsPermission(model: model) {
+                Banner("Screen Recording is off", message: "Boardlight can't record until you allow it. You may need to quit and reopen Boardlight afterwards.", kind: .warning, systemImage: "rectangle.dashed.badge.record") {
+                    PrimaryButton(model.permission(.screenRecording) == .notAsked ? "Allow" : "Open Settings", size: .small) { model.allow(.screenRecording) }
+                }
             }
             switch store.account.status {
             case .paymentFailed:
@@ -33,8 +44,8 @@ struct StateBanners: View {
             if store.account.isOut {
                 OutOfCreditsBanner(store: store)
             }
-            if model.simulated.contains(.diskAlmostFull) {
-                DiskAlmostFullBanner()
+            if model.isDiskAlmostFull {
+                DiskAlmostFullBanner(freeBytes: model.freeDiskBytes)
             }
             if model.simulated.contains(.offline) {
                 OfflineBanner()
@@ -46,9 +57,9 @@ struct StateBanners: View {
 struct RecordingFailedBanner: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        Banner("Recording stopped unexpectedly", message: "The screen you were recording was disconnected. We saved everything up to that moment.", kind: .error, systemImage: "exclamationmark.triangle") {
+        Banner(model.failureTitle, message: model.failureMessage, kind: .error, systemImage: "exclamationmark.triangle") {
             SecondaryButton("Dismiss", size: .small) { model.lastRecordingFailed = false }
-            PrimaryButton("Record again", size: .small) {
+            PrimaryButton("Try again", size: .small) {
                 model.lastRecordingFailed = false
                 model.startRecording()
             }
@@ -58,7 +69,7 @@ struct RecordingFailedBanner: View {
 
 struct OutOfCreditsBanner: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     var body: some View {
         let pack = store.prices.creditPack
         Banner("You're out of AI credits", message: "New notes are made in basic mode on your Mac until your credits reset. Reels, captions and filler cuts still work.", kind: .warning, systemImage: "sparkles") {
@@ -68,9 +79,23 @@ struct OutOfCreditsBanner: View {
     }
 }
 
+enum DiskSpace {
+    /// The video is at most about 2.5 GB an hour.
+    static let bytesPerHour: Int64 = 2_500_000_000
+
+    static func gigabytes(_ bytes: Int64) -> String { String(format: "%.1f GB", Double(bytes) / 1_000_000_000) }
+
+    static func short(_ bytes: Int64) -> String {
+        let minutes = Int(Double(bytes) / Double(bytesPerHour) * 60)
+        return "\(gigabytes(bytes)) free: about \(minutes) min of recording"
+    }
+}
+
 struct DiskAlmostFullBanner: View {
+    var freeBytes: Int64 = 3_200_000_000
+
     var body: some View {
-        Banner("Your Mac is almost full", message: "3.2 GB free. A one-hour class needs about 4 GB, so recording may stop early.", kind: .warning, systemImage: "internaldrive") {
+        Banner("Your Mac is almost full", message: "\(DiskSpace.gigabytes(freeBytes)) free. An hour of recording can need about 2.5 GB, so a long class may stop early.", kind: .warning, systemImage: "internaldrive") {
             SecondaryButton("Open Storage Settings", size: .small) {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.Storage")!)
             }
@@ -90,8 +115,44 @@ struct NoWritingBanner: View {
     }
 }
 
+/// The three permissions with their real status, refreshed while on screen.
+struct PermissionList: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        VStack(spacing: Space.sm) {
+            row(.screenRecording, "Screen Recording", "So Boardlight can record your board, slides or any app you teach in.", "rectangle.dashed.badge.record")
+            row(.microphone, "Microphone", "So your voice becomes captions, notes and reels.", "mic")
+            row(.inputMonitoring, "Input Monitoring", "So Boardlight can follow your pen and zoom where you write. It never records which keys you press.", "pencil.tip")
+        }
+        .task {
+            // macOS doesn't say when a permission changes in System Settings.
+            while !Task.isCancelled {
+                model.refreshPermissions()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private func row(_ permission: CapturePermission, _ title: String, _ reason: String, _ image: String) -> some View {
+        let missing = permission == .screenRecording && model.simulated.contains(.permissionMissing)
+        let state = missing ? PermissionState.notGranted : model.permission(permission)
+        let status: PermissionRow.Status = switch state {
+        case .granted: .granted
+        case .notGranted: .notGranted
+        case .notAsked: .unknown
+        }
+        return PermissionRow(title: title, reason: reason, systemImage: image, status: status,
+                             actionTitle: model.isLive && state == .notAsked ? "Allow" : "Open Settings") {
+            model.allow(permission)
+        }
+    }
+}
+
 /// Full-screen state when Screen Recording permission is missing.
 struct PermissionMissingView: View {
+    @EnvironmentObject var model: AppModel
+
     var body: some View {
         VStack(spacing: Space.lg) {
             Spacer()
@@ -108,12 +169,10 @@ struct PermissionMissingView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 480)
             }
-            VStack(spacing: Space.sm) {
-                PermissionRow(title: "Screen Recording", reason: "So Boardlight can record your board and slides.", systemImage: "rectangle.dashed.badge.record", status: .notGranted) { openPrivacy("Privacy_ScreenCapture") }
-                PermissionRow(title: "Microphone", reason: "So your voice becomes captions, notes and reels.", systemImage: "mic", status: .granted) { openPrivacy("Privacy_Microphone") }
-                PermissionRow(title: "Input Monitoring", reason: "So Boardlight can follow your pen and zoom where you write.", systemImage: "pencil.tip", status: .granted) { openPrivacy("Privacy_ListenEvent") }
-            }
-            .frame(maxWidth: 600)
+            PermissionList()
+                // A floor on the width, or the window's minimum height is measured with the
+                // text wrapped one letter wide.
+                .frame(minWidth: 560, maxWidth: 600)
             Text("After you turn it on, macOS may ask you to quit and reopen Boardlight.")
                 .textStyle(.small).foregroundStyle(Palette.muted)
             Spacer()
@@ -123,18 +182,12 @@ struct PermissionMissingView: View {
     }
 }
 
-func openPrivacy(_ anchor: String) {
-    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
-        NSWorkspace.shared.open(url)
-    }
-}
-
 /// Every state from SPEC 3.9 on one page (Debug ▸ Show states gallery), for review.
 public struct StatesGalleryView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
 
-    public init(store: MockLectureStore) { self.store = store }
+    public init(store: LectureStore) { self.store = store }
 
     public var body: some View {
         ScrollView {

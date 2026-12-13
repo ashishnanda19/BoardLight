@@ -90,7 +90,7 @@ public enum ScreenshotRenderer {
     static let settingsWindow = CGSize(width: 860, height: 680)
 
     static func model(plan: PlanID = .pro, empty: Bool = false, configure: (AppModel) -> Void = { _ in }) -> AppModel {
-        let store = empty ? MockLectureStore.empty : MockLectureStore(plan: plan)
+        let store = empty ? LectureStore.empty : LectureStore(plan: plan)
         store.currency = .inr
         let model = AppModel(store: store, onboardingComplete: true)
         configure(model)

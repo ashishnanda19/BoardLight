@@ -10,6 +10,7 @@
 		21BC7EBA01864AA72FF790FE /* Library in Frameworks */ = {isa = PBXBuildFile; productRef = F9FF02D9BAD9B1CEE4CAE015 /* Library */; };
 		32385F66E7776AE5A1AD8D8C /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 591C1F9C6F1EF2CD14F35E57 /* DesignSystem */; };
 		544ED7029AFE8DCAC7A4E14D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 623AECF37B1BF1163B23F1E8 /* Assets.xcassets */; };
+		7090FEEC5267E769DEC4E8F6 /* Capture in Frameworks */ = {isa = PBXBuildFile; productRef = CC9A658E60256D44D46552A1 /* Capture */; };
 		721A52C752B73083F0BC7A55 /* BoardlightCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E11F3D386106F7D85D0BDA7 /* BoardlightCommands.swift */; };
 		770F0DBE3C77DFE1ED76BFA9 /* BoardlightApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81F691274BB4EF6176BC8999 /* BoardlightApp.swift */; };
 		813A99FC2252CAD22CFE53F9 /* UI in Frameworks */ = {isa = PBXBuildFile; productRef = C97AFA6593EADF7377B36FDF /* UI */; };
@@ -37,6 +38,7 @@
 				32385F66E7776AE5A1AD8D8C /* DesignSystem in Frameworks */,
 				21BC7EBA01864AA72FF790FE /* Library in Frameworks */,
 				813A99FC2252CAD22CFE53F9 /* UI in Frameworks */,
+				7090FEEC5267E769DEC4E8F6 /* Capture in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -102,6 +104,7 @@
 				591C1F9C6F1EF2CD14F35E57 /* DesignSystem */,
 				F9FF02D9BAD9B1CEE4CAE015 /* Library */,
 				C97AFA6593EADF7377B36FDF /* UI */,
+				CC9A658E60256D44D46552A1 /* Capture */,
 			);
 			productName = Boardlight;
 			productReference = 19481CCDAAD110F279CBB3B1 /* Boardlight.app */;
@@ -246,7 +249,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -265,7 +268,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.1;
+				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -312,7 +315,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -325,7 +328,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.1;
+				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -375,6 +378,10 @@
 		C97AFA6593EADF7377B36FDF /* UI */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = UI;
+		};
+		CC9A658E60256D44D46552A1 /* Capture */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Capture;
 		};
 		F9FF02D9BAD9B1CEE4CAE015 /* Library */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -1,16 +1,19 @@
 import Combine
 import Foundation
 
-/// Mock data for Milestone 1: six realistic lectures, an account per plan, and simulated processing.
-/// Milestone 3 replaces the lecture list with a scan of the output folder (SPEC 4.7).
+/// The library. It either shows the class folders in the output folder (SPEC 4.7), or six sample
+/// lectures with simulated processing (screenshots, previews, Debug menu).
+/// The account and plan are still mock data.
 @MainActor
-public final class MockLectureStore: ObservableObject {
+public final class LectureStore: ObservableObject {
     @Published public var lectures: [Lecture]
     @Published public var account: Account
     @Published public var currency: Currency
     public let prices: PriceConfig
 
     private var timers: [UUID: Timer] = [:]
+    /// The output folder, or nil while showing sample data.
+    public private(set) var root: URL?
 
     public init(lectures: [Lecture]? = nil, plan: PlanID = .pro, now: Date = Date()) {
         self.lectures = lectures ?? Self.sampleLectures(now: now)
@@ -19,8 +22,23 @@ public final class MockLectureStore: ObservableObject {
         self.prices = PriceConfig.bundled
     }
 
-    public static var preview: MockLectureStore { MockLectureStore() }
-    public static var empty: MockLectureStore { MockLectureStore(lectures: []) }
+    public static var preview: LectureStore { LectureStore() }
+    public static var empty: LectureStore { LectureStore(lectures: []) }
+
+    // MARK: Source of the lectures
+
+    /// Shows what is in `root`. `recording` is the folder being written right now, if any.
+    public func showFolder(_ root: URL, recording: URL? = nil) {
+        if self.root == nil { account = Self.mockAccount(.free, now: Date()) }
+        self.root = root
+        lectures = LectureFolders.scan(root, excluding: recording)
+    }
+
+    public func showSampleData() {
+        root = nil
+        account = Self.mockAccount(.pro, now: Date())
+        lectures = Self.sampleLectures()
+    }
 
     // MARK: Queries
 
@@ -39,6 +57,7 @@ public final class MockLectureStore: ObservableObject {
     public func update(_ id: UUID, _ change: (inout Lecture) -> Void) {
         guard let index = lectures.firstIndex(where: { $0.id == id }) else { return }
         change(&lectures[index])
+        LectureFolders.save(lectures[index])
     }
 
     public func setDecision(_ decision: KeepDecision, reel reelID: UUID, in lectureID: UUID) {
@@ -136,7 +155,7 @@ public extension Notification.Name {
 
 // MARK: - Sample data
 
-extension MockLectureStore {
+extension LectureStore {
     public static func mockAccount(_ plan: PlanID, now: Date) -> Account {
         let renewal = Calendar.current.date(byAdding: .day, value: 18, to: now)
         switch plan {

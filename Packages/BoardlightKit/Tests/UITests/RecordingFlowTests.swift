@@ -1,0 +1,164 @@
+import Capture
+import Library
+import XCTest
+@testable import UI
+
+/// Stands in for ScreenCaptureKit: writes a placeholder movie where the real recorder would.
+@MainActor
+private final class FakeEngine: RecordingEngine {
+    var onUnexpectedStop: ((String) -> Void)?
+    var elapsed: TimeInterval = 42
+    var level = 0.5
+    var isPenActive = false
+    var startError: Error?
+    private(set) var request: RecordingRequest?
+    private(set) var paused = false
+
+    func start(_ request: RecordingRequest) async throws {
+        if let startError { throw startError }
+        self.request = request
+        try Data("movie".utf8).write(to: request.movieURL)
+    }
+    func pause() { paused = true }
+    func resume() { paused = false }
+    func stop() async throws -> RecordingResult { RecordingResult(duration: elapsed, loggedInput: true) }
+}
+
+@MainActor
+final class RecordingFlowTests: XCTestCase {
+    private var root: URL!
+    private var defaults: UserDefaults!
+    private var engine: FakeEngine!
+    private var granted: Set<CapturePermission> = []
+    private let suite = "boardlight.tests"
+
+    override func setUp() async throws {
+        root = FileManager.default.temporaryDirectory.appending(path: "bl-ui-\(UUID())", directoryHint: .isDirectory)
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        defaults.set(root.path, forKey: "outputFolder")
+        defaults.set(false, forKey: "countdown")
+        engine = FakeEngine()
+        granted = [.screenRecording, .microphone, .inputMonitoring]
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func makeModel() -> AppModel {
+        let environment = CaptureEnvironment(
+            permission: { [unowned self] in granted.contains($0) ? .granted : .notGranted },
+            request: { _ in false },
+            sources: { [CaptureSourceInfo(id: "display:1", name: "Test display", detail: "", isWindow: false)] },
+            microphones: { [MicrophoneInfo(id: "mic", name: "Test mic")] },
+            defaultMicrophoneID: { "mic" })
+        return AppModel(onboardingComplete: true, engine: engine, environment: environment, defaults: defaults)
+    }
+
+    private func wait(until condition: @autoclosure () -> Bool) async throws {
+        for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(condition())
+    }
+
+    private var classFolders: [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+    }
+
+    func testStartPauseStopSavesAClassAndOpensIt() async throws {
+        let model = makeModel()
+        XCTAssertTrue(model.visibleLectures.isEmpty, "a live library starts from the folder, not sample data")
+        model.lectureTitle = "Recursion"
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        XCTAssertEqual(engine.request?.sourceID, "display:1")
+        XCTAssertEqual(engine.request?.microphoneID, "mic")
+        XCTAssertTrue(model.visibleLectures.isEmpty, "the class being recorded isn't listed yet")
+
+        model.togglePause()
+        XCTAssertTrue(engine.paused)
+        model.togglePause()
+        XCTAssertFalse(engine.paused)
+
+        model.stopRecording()
+        try await wait(until: model.phase == .idle)
+        let lecture = try XCTUnwrap(model.visibleLectures.first)
+        XCTAssertEqual(lecture.title, "Recursion")
+        XCTAssertEqual(lecture.status, .recorded)
+        XCTAssertEqual(lecture.duration, 42)
+        XCTAssertTrue(lecture.inputLogged)
+        XCTAssertEqual(model.openLectureID, lecture.id)
+        XCTAssertEqual(model.lectureTitle, "")
+    }
+
+    func testAFailedStartLeavesNoFolderAndSaysWhy() async throws {
+        engine.startError = RecordingError.sourceMissing
+        let model = makeModel()
+        model.startRecording()
+        try await wait(until: model.phase == .idle && model.lastRecordingFailed)
+        XCTAssertEqual(model.failureTitle, "Recording didn't start")
+        XCTAssertEqual(model.failureMessage, RecordingError.sourceMissing.errorDescription)
+        XCTAssertEqual(classFolders, [])
+    }
+
+    func testNoScreenPermissionMeansNoRecording() async throws {
+        granted = [.microphone]
+        let model = makeModel()
+        model.startRecording()
+        try await wait(until: model.phase == .idle && model.toast != nil)
+        XCTAssertNil(engine.request)
+        XCTAssertEqual(classFolders, [])
+    }
+
+    func testNoMicrophonePermissionMeansNoRecording() async throws {
+        granted = [.screenRecording]
+        let model = makeModel()
+        model.startRecording()
+        try await wait(until: model.phase == .idle && model.lastRecordingFailed)
+        XCTAssertNil(engine.request)
+    }
+
+    func testAnUnexpectedStopKeepsWhatWasRecorded() async throws {
+        let model = makeModel()
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        engine.onUnexpectedStop?("The window closed.")
+        try await wait(until: model.phase == .idle)
+        XCTAssertTrue(model.lastRecordingFailed)
+        XCTAssertNil(model.openLectureID, "stays on the library, where the message is")
+        XCTAssertEqual(model.visibleLectures.count, 1)
+    }
+
+    func testQuittingWhileRecordingSavesFirst() async throws {
+        let model = makeModel()
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        XCTAssertTrue(model.hasUnsavedRecording)
+        await model.saveBeforeQuitting()
+        XCTAssertFalse(model.hasUnsavedRecording)
+        XCTAssertEqual(model.visibleLectures.count, 1)
+    }
+
+    func testCancellingTheCountdownRecordsNothing() async throws {
+        defaults.set(true, forKey: "countdown")
+        let model = makeModel()
+        model.startRecording()
+        try await wait(until: model.phase == .countdown(3))
+        model.cancelCountdown()
+        try await Task.sleep(for: .seconds(1.2))
+        XCTAssertEqual(model.phase, .idle)
+        XCTAssertNil(engine.request)
+    }
+
+    func testChoicesSurviveARestart() {
+        let first = makeModel()
+        first.defaultScript = .hindi
+        first.selectedMicID = "mic"
+        first.recordShortcut = RecordShortcut(keyCode: 96, modifiers: [.control], keyLabel: "F5")
+        let second = makeModel()
+        XCTAssertEqual(second.defaultScript, .hindi)
+        XCTAssertEqual(second.selectedMicID, "mic")
+        XCTAssertEqual(second.recordShortcut.display, "⌃F5")
+    }
+}

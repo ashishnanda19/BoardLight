@@ -42,7 +42,7 @@ final class PriceConfigTests: XCTestCase {
 
 final class MockDataTests: XCTestCase {
     @MainActor func testSixLecturesWithMixedStatuses() {
-        let lectures = MockLectureStore.sampleLectures()
+        let lectures = LectureStore.sampleLectures()
         XCTAssertEqual(lectures.count, 6)
         XCTAssertTrue(lectures.contains { if case .processing(_, let p, _) = $0.status { return abs(p - 0.42) < 0.001 }; return false })
         XCTAssertTrue(lectures.contains { $0.status == .ready })
@@ -63,5 +63,62 @@ final class MockDataTests: XCTestCase {
         XCTAssertEqual(Format.duration(45 * 60 + 12), "45:12")
         XCTAssertEqual(Format.duration(3725), "1:02:05")
         XCTAssertEqual(Format.savings(220), "3 min 40 s")
+    }
+}
+
+final class LectureFolderTests: XCTestCase {
+    private var root: URL!
+
+    override func setUp() {
+        root = FileManager.default.temporaryDirectory.appending(path: "bl-lib-\(UUID())", directoryHint: .isDirectory)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func makeFolder(title: String, at date: Date, state: LectureMeta.State = .recorded) throws -> URL {
+        let folder = try LectureFolders.create(in: root, date: date)
+        try LectureFolders.write(LectureMeta(title: title, recordedAt: date, duration: 90, state: state, script: .hinglish, source: "Display"), to: folder)
+        try Data("not a real movie".utf8).write(to: folder.appending(path: LectureFolders.movieName))
+        return folder
+    }
+
+    @MainActor
+    func testScanShowsClassFoldersNewestFirst() throws {
+        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        _ = try makeFolder(title: "Older", at: now.addingTimeInterval(-3600))
+        let newer = try makeFolder(title: "Newer", at: now)
+        try FileManager.default.createDirectory(at: root.appending(path: "holiday photos"), withIntermediateDirectories: true)
+
+        let store = LectureStore()
+        store.showFolder(root)
+        XCTAssertEqual(store.lectures.map(\.title), ["Newer", "Older"])
+        XCTAssertEqual(store.lectures[0].status, .recorded)
+        XCTAssertEqual(store.lectures[0].folder?.lastPathComponent, newer.lastPathComponent)
+        XCTAssertEqual(LectureFolders.scan(root, excluding: newer).map(\.title), ["Older"], "the class being recorded is hidden")
+    }
+
+    @MainActor
+    func testRenamingIsSavedAndTheFolderKeepsItsName() throws {
+        let folder = try makeFolder(title: "Untitled class", at: Date())
+        let store = LectureStore()
+        store.showFolder(root)
+        store.update(store.lectures[0].id) { $0.title = "Recursion" }
+        XCTAssertEqual(LectureFolders.meta(in: folder)?.title, "Recursion")
+        store.showFolder(root)
+        XCTAssertEqual(store.lectures.map(\.title), ["Recursion"])
+    }
+
+    func testTwoClassesInTheSameMinuteGetSeparateFolders() throws {
+        let date = Date()
+        let first = try LectureFolders.create(in: root, date: date)
+        let second = try LectureFolders.create(in: root, date: date)
+        XCTAssertNotEqual(first.lastPathComponent, second.lastPathComponent)
+    }
+
+    func testAnInterruptedRecordingWithNoReadableVideoIsNotListed() throws {
+        _ = try makeFolder(title: "Crashed", at: Date(), state: .recording)
+        XCTAssertTrue(LectureFolders.scan(root).isEmpty)
     }
 }

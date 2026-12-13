@@ -5,10 +5,10 @@ import SwiftUI
 /// The main window: custom sidebar (Library, Notes, Reels, Settings, credit meter) and content.
 public struct MainWindowView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(store: MockLectureStore) {
+    public init(store: LectureStore) {
         self.store = store
     }
 
@@ -42,7 +42,9 @@ public struct MainWindowView: View {
         switch model.sidebar {
         case .library:
             if let id = model.openLectureID, let lecture = store.lecture(id) {
-                if lecture.status == .ready {
+                if lecture.status == .recorded {
+                    RecordedLectureView(store: store, lectureID: id).id(id)
+                } else if lecture.status == .ready {
                     LectureDetailView(store: store, lectureID: id)
                 } else {
                     ProcessingView(store: store, lectureID: id)
@@ -51,7 +53,7 @@ public struct MainWindowView: View {
                 LibraryView(store: store)
             }
         case .notes:
-            if let id = model.openLectureID, store.lecture(id) != nil {
+            if let id = model.openLectureID, store.lecture(id)?.status == .ready {
                 LectureDetailView(store: store, lectureID: id)
             } else {
                 NotesIndexView(store: store)
@@ -68,7 +70,7 @@ public struct MainWindowView: View {
 
 struct Sidebar: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -82,6 +84,10 @@ struct Sidebar: View {
                 }
             }
             Spacer()
+            if model.phase == .saving {
+                Text("Saving your class…").textStyle(.smallSemibold).foregroundStyle(Palette.muted)
+                    .padding(.bottom, Space.xs)
+            }
             if model.isRecordingActive {
                 RecordingSidebarStatus()
                     .padding(.bottom, Space.xs)

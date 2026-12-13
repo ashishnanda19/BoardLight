@@ -4,7 +4,7 @@ import SwiftUI
 
 struct LectureDetailView: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let lectureID: UUID
 
     var body: some View {
@@ -75,7 +75,7 @@ struct LectureDetailView: View {
 
 struct NotesTab: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let lecture: Lecture
     @State private var zoom: Double = 0.8
 
@@ -162,7 +162,7 @@ struct NotesTab: View {
 
 struct BasicNotesBanner: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let lectureID: UUID
 
     var body: some View {
@@ -196,7 +196,7 @@ struct BasicNotesBanner: View {
 
 struct NotesSectionEditor: View {
     @EnvironmentObject var model: AppModel
-    @ObservedObject var store: MockLectureStore
+    @ObservedObject var store: LectureStore
     let lecture: Lecture
     let section: NotesSection
     let showsSnapshot: Bool

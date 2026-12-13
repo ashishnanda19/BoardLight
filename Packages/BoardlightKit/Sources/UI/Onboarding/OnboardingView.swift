@@ -113,6 +113,7 @@ struct WelcomeStep: View {
 }
 
 struct PermissionsStep: View {
+    @EnvironmentObject var model: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             VStack(alignment: .leading, spacing: Space.xs) {
@@ -121,9 +122,12 @@ struct PermissionsStep: View {
                     .textStyle(.body).foregroundStyle(Palette.muted)
             }
             .padding(.bottom, Space.xs)
-            PermissionRow(title: "Screen Recording", reason: "So Boardlight can record your board, slides or any app you teach in.", systemImage: "rectangle.dashed.badge.record", status: .granted) { openPrivacy("Privacy_ScreenCapture") }
-            PermissionRow(title: "Microphone", reason: "So your voice becomes captions, notes and reels.", systemImage: "mic", status: .granted) { openPrivacy("Privacy_Microphone") }
-            PermissionRow(title: "Input Monitoring", reason: "So Boardlight can follow your pen and zoom where you write. It never records which keys you press.", systemImage: "pencil.tip", status: .unknown) { openPrivacy("Privacy_ListenEvent") }
+            PermissionList()
+            if model.isLive {
+                Text("After allowing Screen Recording or Input Monitoring, macOS may ask you to quit and reopen Boardlight.")
+                    .textStyle(.small).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.horizontal, Space.xxl)
         .padding(.vertical, Space.xl)

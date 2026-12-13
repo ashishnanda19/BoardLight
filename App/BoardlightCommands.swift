@@ -1,3 +1,5 @@
+import AppKit
+import Capture
 import Library
 import SwiftUI
 import UI
@@ -10,7 +12,7 @@ struct BoardlightCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button(model.isRecordingActive ? "Stop Recording" : "Start Recording") { model.toggleRecording() }
-                .keyboardShortcut("r", modifiers: [.option, .command])
+                .keyboardShortcut(menuShortcut)
             Button(model.phase == .paused ? "Resume Recording" : "Pause Recording") { model.togglePause() }
                 .keyboardShortcut("p", modifiers: [.option, .command])
                 .disabled(!model.isRecordingActive)
@@ -52,6 +54,8 @@ struct BoardlightCommands: Commands {
                 }
             }
             Button((model.showsEmptyLibrary ? "✓ " : "") + "Empty library") { model.showsEmptyLibrary.toggle() }
+            Button((model.showsSampleData ? "✓ " : "") + "Sample library") { model.showsSampleData.toggle() }
+                .disabled(model.phase != .idle)
             Divider()
             Button("Show upgrade sheet") {
                 go(.library)
@@ -64,6 +68,19 @@ struct BoardlightCommands: Commands {
                 openWindow(id: "onboarding")
             }
         }
+    }
+
+    /// The record shortcut as shown in the menu, when it is a plain character.
+    private var menuShortcut: KeyboardShortcut? {
+        let shortcut = model.recordShortcut
+        guard shortcut.keyLabel.count == 1, let key = shortcut.keyLabel.lowercased().first else { return nil }
+        let flags = NSEvent.ModifierFlags(rawValue: shortcut.modifiers)
+        var modifiers: EventModifiers = []
+        if flags.contains(.command) { modifiers.insert(.command) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        return KeyboardShortcut(KeyEquivalent(key), modifiers: modifiers)
     }
 
     private func go(_ item: SidebarItem) {
