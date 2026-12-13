@@ -1,25 +1,54 @@
-# Boardlight server (first piece)
+# Boardlight server
 
-Two endpoints, both using Claude Haiku 5.5: `POST /v1/notes` turns a transcript into headings
-and key points, and `POST /v1/reels` chooses the stretches to cut as reels. Accounts, credits, limits and payments come in Milestone 7.
+Sign-in, plans, credits, payments, the owner dashboard and the two AI jobs
+(`POST /v1/notes` and `POST /v1/reels`, both on Claude Haiku 5.5). FastAPI and PostgreSQL.
 
-**Run it on this Mac only. Do not deploy it.** It has no sign-in, so anyone who could reach it
-could spend your API credit.
+**Test mode only so far.** Nothing here has run against a real payment account or been deployed.
+
+## Run it on this Mac
 
 ```sh
 cd server
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest -q                      # no key needed
-ant auth login                                     # browser sign-in to the Claude Console, or:
-export ANTHROPIC_API_KEY=...                       # a key from the Claude Console
-.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8787
+.venv/bin/python -m pytest -q          # no keys needed; starts its own PostgreSQL (brew install postgresql)
+
+createdb boardlight                     # with PostgreSQL running
+ant auth login                          # browser sign-in to the Claude Console, or:
+export ANTHROPIC_API_KEY=...            # a key from the Claude Console
+BOARDLIGHT_DEV=1 OWNER_PASSWORD=choose-one .venv/bin/uvicorn app:app --host 127.0.0.1 --port 8787
 ```
 
-To make the app use it (without this, the Mac writes the notes and picks the reels itself):
+With `BOARDLIGHT_DEV=1` and no SMTP settings, sign-in links are printed in this window instead of
+emailed. Never set it on a public server.
+
+To point the app at it (a release build would have the address built in):
 
 ```sh
-defaults write app.boardlight.mac notesServerURL http://127.0.0.1:8787
-defaults delete app.boardlight.mac notesServerURL  # to stop
+defaults write app.boardlight.mac serverURL http://127.0.0.1:8787
+defaults delete app.boardlight.mac serverURL   # to stop
 ```
 
-Each request logs its token counts and cost.
+Owner dashboard: <http://127.0.0.1:8787/owner> (user `owner`, the password you chose).
+
+## Payments in test mode
+
+The names of all settings are in `.env.example`. Keys go in the environment, never in the repo.
+
+**Razorpay (rupees).** Create a test account, then: API keys; four subscription plans (Pro and
+Institute, monthly and yearly, at the prices in `price_config.json`); a webhook to
+`<public address>/webhooks/razorpay` with your own secret, for `payment_link.paid`,
+`subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.cancelled` and
+`refund.processed`. Razorpay refuses `localhost` and some tunnel domains, so the server needs a
+public test address.
+
+**Paddle (dollars).** Create a sandbox account, then: an API key and a client-side token; prices for
+Creator, the credit pack, and Pro and Institute monthly and yearly; set the default payment link to
+`<public address>/pay`; a notification destination at `<public address>/webhooks/paddle` for
+`transaction.completed`, `transaction.payment_failed`, `subscription.updated`,
+`subscription.canceled`, `adjustment.created` and `adjustment.updated`.
+
+## Deploying (not yet)
+
+Set `BOARDLIGHT_BASE_URL`, `BOARDLIGHT_ALLOWED_HOSTS` (your domain), `DATABASE_URL`, the SMTP
+settings and `DAILY_SPEND_CAP_USD` (5 by default). Serve over HTTPS only. Run `python jobs.py`
+once a day.

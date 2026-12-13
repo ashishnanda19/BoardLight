@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "creditDefinition": "One AI lecture credit covers AI notes and AI reel picking for one lecture up to 90 minutes. Longer lectures use 2 credits.",
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "tagline": "Try it on your next class",
+      "billing": "free",
+      "inr": { "once": 0 },
+      "usd": { "once": 0 },
+      "credits": 3,
+      "creditsPeriod": "month",
+      "seats": 1,
+      "recommended": false,
+      "features": [
+        "Unlimited recording",
+        "Captions in Hinglish, हिंदी and English",
+        ".srt files and filler cuts",
+        "Basic on-device notes",
+        "3 AI lectures a month",
+        "720p reels with a small watermark"
+      ]
+    },
+    {
+      "id": "creator",
+      "name": "Creator",
+      "tagline": "Pay once, keep it forever",
+      "billing": "once",
+      "inr": { "once": 999 },
+      "usd": { "once": 19 },
+      "credits": 20,
+      "creditsPeriod": "once",
+      "seats": 1,
+      "recommended": true,
+      "features": [
+        "Everything on-device, forever",
+        "No watermark, 1080p reels",
+        "Custom caption styles",
+        "20 AI lectures included",
+        "Top up with credit packs"
+      ]
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "tagline": "For teachers who post every week",
+      "billing": "subscription",
+      "inr": { "monthly": 299, "yearly": 2499 },
+      "usd": { "monthly": 7, "yearly": 59 },
+      "credits": 60,
+      "creditsPeriod": "month",
+      "seats": 1,
+      "recommended": false,
+      "features": [
+        "Everything in Creator",
+        "60 AI lectures every month",
+        "Priority processing",
+        "Notes templates"
+      ]
+    },
+    {
+      "id": "institute",
+      "name": "Institute",
+      "tagline": "For coaching centres",
+      "billing": "subscription",
+      "inr": { "monthly": 1999, "yearly": 19990 },
+      "usd": { "monthly": 39, "yearly": 390 },
+      "credits": 400,
+      "creditsPeriod": "month",
+      "seats": 5,
+      "recommended": false,
+      "extraSeat": { "inr": 349, "usd": 7 },
+      "features": [
+        "Everything in Pro for 5 teachers",
+        "400 shared AI lectures a month",
+        "Your logo on reels and notes",
+        "One invoice with GST details",
+        "Extra seats ₹349/month"
+      ]
+    }
+  ],
+  "creditPack": {
+    "credits": 25,
+    "inr": 149,
+    "usd": 3,
+    "validityMonths": 12
+  },
+  "regenerationsFreePerLecture": 2,
+  "longLectureMinutes": 90
+}
