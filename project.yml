@@ -1,0 +1,57 @@
+name: Boardlight
+options:
+  bundleIdPrefix: app.boardlight
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  BoardlightKit:
+    path: Packages/BoardlightKit
+targets:
+  Boardlight:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+    dependencies:
+      - package: BoardlightKit
+        product: DesignSystem
+      - package: BoardlightKit
+        product: Library
+      - package: BoardlightKit
+        product: UI
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Boardlight
+        CFBundleName: Boardlight
+        LSApplicationCategoryType: public.app-category.education
+        LSMinimumSystemVersion: "14.0"
+        NSHumanReadableCopyright: "Copyright © 2026 Boardlight"
+        NSMicrophoneUsageDescription: "Boardlight records your voice while you teach so it can write captions, notes and reels."
+        NSCameraUsageDescription: "Boardlight can add your webcam to a recording if you turn it on."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.boardlight.mac
+        PRODUCT_NAME: Boardlight
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_ENTITLEMENTS: App/Boardlight.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  Boardlight:
+    build:
+      targets:
+        Boardlight: all
+    run:
+      config: Debug

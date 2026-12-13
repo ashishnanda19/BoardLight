@@ -1,0 +1,386 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		21BC7EBA01864AA72FF790FE /* Library in Frameworks */ = {isa = PBXBuildFile; productRef = F9FF02D9BAD9B1CEE4CAE015 /* Library */; };
+		32385F66E7776AE5A1AD8D8C /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 591C1F9C6F1EF2CD14F35E57 /* DesignSystem */; };
+		544ED7029AFE8DCAC7A4E14D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 623AECF37B1BF1163B23F1E8 /* Assets.xcassets */; };
+		721A52C752B73083F0BC7A55 /* BoardlightCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E11F3D386106F7D85D0BDA7 /* BoardlightCommands.swift */; };
+		770F0DBE3C77DFE1ED76BFA9 /* BoardlightApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81F691274BB4EF6176BC8999 /* BoardlightApp.swift */; };
+		813A99FC2252CAD22CFE53F9 /* UI in Frameworks */ = {isa = PBXBuildFile; productRef = C97AFA6593EADF7377B36FDF /* UI */; };
+		D050546EBB1B48998DC3D77B /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96DA82BF3C0E5F9C626E26DB /* Main.swift */; };
+		F1DD48D1FFE4B3E56E4B2429 /* RecordingOverlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D627A2E5E109D8E160B19ED /* RecordingOverlayController.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		063D679C71F789E55439DF45 /* BoardlightKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BoardlightKit; path = Packages/BoardlightKit; sourceTree = SOURCE_ROOT; };
+		19481CCDAAD110F279CBB3B1 /* Boardlight.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Boardlight.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		209A3FE16E7E819604942673 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		2D627A2E5E109D8E160B19ED /* RecordingOverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingOverlayController.swift; sourceTree = "<group>"; };
+		623AECF37B1BF1163B23F1E8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7B0B298DF78CD7AD29FB529E /* Boardlight.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Boardlight.entitlements; sourceTree = "<group>"; };
+		81F691274BB4EF6176BC8999 /* BoardlightApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardlightApp.swift; sourceTree = "<group>"; };
+		96DA82BF3C0E5F9C626E26DB /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
+		9E11F3D386106F7D85D0BDA7 /* BoardlightCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardlightCommands.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7D3D1E40846999DA8994A2E5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				32385F66E7776AE5A1AD8D8C /* DesignSystem in Frameworks */,
+				21BC7EBA01864AA72FF790FE /* Library in Frameworks */,
+				813A99FC2252CAD22CFE53F9 /* UI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		447125A197EB43C19901B499 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				063D679C71F789E55439DF45 /* BoardlightKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		479999350B607B8688AC7750 = {
+			isa = PBXGroup;
+			children = (
+				624D88869DAED444EDA28CD0 /* App */,
+				447125A197EB43C19901B499 /* Packages */,
+				F098CA3772712C495608C172 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		624D88869DAED444EDA28CD0 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				623AECF37B1BF1163B23F1E8 /* Assets.xcassets */,
+				7B0B298DF78CD7AD29FB529E /* Boardlight.entitlements */,
+				81F691274BB4EF6176BC8999 /* BoardlightApp.swift */,
+				9E11F3D386106F7D85D0BDA7 /* BoardlightCommands.swift */,
+				209A3FE16E7E819604942673 /* Info.plist */,
+				96DA82BF3C0E5F9C626E26DB /* Main.swift */,
+				2D627A2E5E109D8E160B19ED /* RecordingOverlayController.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		F098CA3772712C495608C172 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				19481CCDAAD110F279CBB3B1 /* Boardlight.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D22B771318B4E34A0F1C0EE5 /* Boardlight */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7C3C3F32BA55B0C5C7F20C06 /* Build configuration list for PBXNativeTarget "Boardlight" */;
+			buildPhases = (
+				9F3EA6DCB65EBDB061F0DF8F /* Sources */,
+				D38BC2890F90776DBD766BAA /* Resources */,
+				7D3D1E40846999DA8994A2E5 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Boardlight;
+			packageProductDependencies = (
+				591C1F9C6F1EF2CD14F35E57 /* DesignSystem */,
+				F9FF02D9BAD9B1CEE4CAE015 /* Library */,
+				C97AFA6593EADF7377B36FDF /* UI */,
+			);
+			productName = Boardlight;
+			productReference = 19481CCDAAD110F279CBB3B1 /* Boardlight.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		290308DD36F2F9467CECF984 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					D22B771318B4E34A0F1C0EE5 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 7108F092646BF224C72FB10F /* Build configuration list for PBXProject "Boardlight" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 479999350B607B8688AC7750;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				24EC065B67CFEEB2ABEFB884 /* XCLocalSwiftPackageReference "Packages/BoardlightKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F098CA3772712C495608C172 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D22B771318B4E34A0F1C0EE5 /* Boardlight */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D38BC2890F90776DBD766BAA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				544ED7029AFE8DCAC7A4E14D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9F3EA6DCB65EBDB061F0DF8F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				770F0DBE3C77DFE1ED76BFA9 /* BoardlightApp.swift in Sources */,
+				721A52C752B73083F0BC7A55 /* BoardlightCommands.swift in Sources */,
+				D050546EBB1B48998DC3D77B /* Main.swift in Sources */,
+				F1DD48D1FFE4B3E56E4B2429 /* RecordingOverlayController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1746AD8E9F81CD348190DFFF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Boardlight.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.boardlight.mac;
+				PRODUCT_NAME = Boardlight;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		2665377F9DC0D34794203EA3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Boardlight.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.boardlight.mac;
+				PRODUCT_NAME = Boardlight;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		717F11DA6006C0E3AF89F4A8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Debug;
+		};
+		B00EB7BA0D2146001181D98D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7108F092646BF224C72FB10F /* Build configuration list for PBXProject "Boardlight" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				717F11DA6006C0E3AF89F4A8 /* Debug */,
+				B00EB7BA0D2146001181D98D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7C3C3F32BA55B0C5C7F20C06 /* Build configuration list for PBXNativeTarget "Boardlight" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2665377F9DC0D34794203EA3 /* Debug */,
+				1746AD8E9F81CD348190DFFF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		24EC065B67CFEEB2ABEFB884 /* XCLocalSwiftPackageReference "Packages/BoardlightKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/BoardlightKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		591C1F9C6F1EF2CD14F35E57 /* DesignSystem */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DesignSystem;
+		};
+		C97AFA6593EADF7377B36FDF /* UI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = UI;
+		};
+		F9FF02D9BAD9B1CEE4CAE015 /* Library */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Library;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 290308DD36F2F9467CECF984 /* Project object */;
+}
