@@ -70,9 +70,13 @@ public enum LectureFolders {
         return try? decoder.decode(LectureMeta.self, from: data)
     }
 
-    /// Keeps a renamed title or changed caption script.
+    /// Keeps a renamed title, a changed caption script and edited notes.
     static func save(_ lecture: Lecture) {
         guard let folder = lecture.folder, var meta = meta(in: folder) else { return }
+        if !lecture.sections.isEmpty, var notes = NotesDocument.read(from: folder), notes.sections != lecture.sections {
+            notes.sections = lecture.sections
+            try? notes.write(to: folder)
+        }
         guard meta.title != lecture.title || meta.script != lecture.script else { return }
         meta.title = lecture.title
         meta.script = lecture.script
@@ -102,6 +106,7 @@ public enum LectureFolders {
                                   status: .recorded, topic: .empty, script: meta.script,
                                   folder: folder, sourceName: meta.source, inputLogged: meta.inputLogged)
             if let transcript = Transcript.read(from: folder) { lecture.apply(transcript) }
+            if let notes = NotesDocument.read(from: folder) { lecture.apply(notes) }
             return lecture
         }
         .sorted { $0.recordedAt > $1.recordedAt }

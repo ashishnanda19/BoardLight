@@ -3,7 +3,7 @@ import DesignSystem
 import Library
 import SwiftUI
 
-/// A recorded class: the video on the left, its transcript on the right.
+/// A recorded class: its notes, or the video with its transcript.
 struct RecordedLectureView: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject var store: LectureStore
@@ -14,15 +14,46 @@ struct RecordedLectureView: View {
 
     var body: some View {
         if let lecture = store.lecture(lectureID) {
-            HStack(spacing: 0) {
-                video(lecture)
-                Rectangle().fill(Palette.line).frame(width: 1)
-                TranscriptPanel(store: store, lecture: lecture, playback: playback)
-                    .frame(width: 340)
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: Space.sm) {
+                    BackButton(title: model.sidebar == .notes ? "Notes" : "Library") { model.openLectureID = nil }
+                    TextField("Class title", text: $title)
+                        .textFieldStyle(.plain)
+                        .textStyle(.h2)
+                        .foregroundStyle(Palette.ink)
+                        .focused($editingTitle)
+                        .onSubmit { rename(lecture) }
+                        .accessibilityLabel("Class title")
+                    Text(details(lecture)).textStyle(.body).foregroundStyle(Palette.muted)
+                }
+                .padding(.horizontal, Space.lg)
+                .padding(.top, Space.lg)
+                UnderlineTabs(selection: $model.detailTab, items: [
+                    (DetailTab.notes, "Notes", !lecture.sections.isEmpty && lecture.notesMode == .basic ? "Basic" : nil),
+                    (DetailTab.video, "Full video", nil),
+                ])
+                .padding(.horizontal, Space.lg)
+                .padding(.top, Space.md)
+                Rectangle().fill(Palette.line).frame(height: 1)
+                if model.detailTab == .notes {
+                    RecordedNotesTab(store: store, lecture: lecture) { time in
+                        model.detailTab = .video
+                        playback.seek(to: time)
+                    }
+                } else {
+                    HStack(spacing: 0) {
+                        video(lecture)
+                        Rectangle().fill(Palette.line).frame(width: 1)
+                        TranscriptPanel(store: store, lecture: lecture, playback: playback)
+                            .frame(width: 340)
+                    }
+                }
             }
             .onAppear {
                 title = lecture.title
                 if let movie = lecture.movieURL { playback.load(movie) }
+                // A class without notes opens on its video.
+                if lecture.sections.isEmpty && model.jobs[lecture.id]?.kind != .notes { model.detailTab = .video }
             }
             .onDisappear { playback.stop() }
             .onChange(of: editingTitle) { _, editing in
@@ -34,17 +65,6 @@ struct RecordedLectureView: View {
     private func video(_ lecture: Lecture) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.lg) {
-                BackButton(title: "Library") { model.openLectureID = nil }
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    TextField("Class title", text: $title, axis: .vertical)
-                        .textFieldStyle(.plain)
-                        .textStyle(.h2)
-                        .foregroundStyle(Palette.ink)
-                        .focused($editingTitle)
-                        .onSubmit { rename(lecture) }
-                        .accessibilityLabel("Class title")
-                    Text(details(lecture)).textStyle(.body).foregroundStyle(Palette.muted)
-                }
                 MoviePlayer(player: playback.player)
                     .aspectRatio(16 / 10, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
@@ -54,7 +74,7 @@ struct RecordedLectureView: View {
                          lecture.inputLogged
                             ? "Pen and pointer movements were saved with this class."
                             : "Pen movements weren't saved. Check that Input Monitoring is allowed before your next class.")
-                    fact("film", "Notes and reels aren't made from recordings in this preview yet.")
+                    fact("film", "Reels aren't made from recordings in this preview yet.")
                 }
                 if let folder = lecture.folder {
                     SecondaryButton("Show in Finder") {

@@ -79,21 +79,25 @@ public enum NotesMode: String, Codable, Sendable {
     case basic
 }
 
-public struct NotesSection: Identifiable, Hashable, Sendable {
+public struct NotesSection: Identifiable, Hashable, Codable, Sendable {
     public var id: UUID
     public var heading: String
     public var keyPoints: [String]
     public var start: TimeInterval
     public var end: TimeInterval
+    /// Which sample sketch to show. Recorded classes use `snapshots` instead.
     public var topic: BoardTopic
+    /// Board pictures, as paths inside the class folder.
+    public var snapshots: [String]
 
-    public init(id: UUID = UUID(), heading: String, keyPoints: [String], start: TimeInterval, end: TimeInterval, topic: BoardTopic) {
+    public init(id: UUID = UUID(), heading: String, keyPoints: [String], start: TimeInterval, end: TimeInterval, topic: BoardTopic, snapshots: [String] = []) {
         self.id = id
         self.heading = heading
         self.keyPoints = keyPoints
         self.start = start
         self.end = end
         self.topic = topic
+        self.snapshots = snapshots
     }
 }
 
@@ -192,6 +196,13 @@ public struct Lecture: Identifiable, Hashable, Sendable {
         }
         fillerSavings = transcript.cutSavings
         isTranscribed = true
+    }
+
+    public mutating func apply(_ notes: NotesDocument) {
+        sections = notes.sections
+        notesMode = notes.mode
+        noWritingDetected = notes.noWritingDetected
+        notesPageCount = notes.pageCount
     }
 
     public init(id: UUID = UUID(), title: String, recordedAt: Date, duration: TimeInterval, status: LectureStatus, topic: BoardTopic, notesMode: NotesMode = .ai, script: CaptionScript = .hinglish, sections: [NotesSection] = [], reels: [Reel] = [], transcripts: [CaptionScript: [TranscriptParagraph]] = [:], fillerSavings: TimeInterval = 0, noWritingDetected: Bool = false, notesPageCount: Int = 0, folder: URL? = nil, sourceName: String? = nil, inputLogged: Bool = false) {

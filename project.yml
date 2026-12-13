@@ -32,6 +32,8 @@ targets:
         product: Capture
       - package: BoardlightKit
         product: Transcription
+      - package: BoardlightKit
+        product: NotesExport
     info:
       path: App/Info.plist
       properties:

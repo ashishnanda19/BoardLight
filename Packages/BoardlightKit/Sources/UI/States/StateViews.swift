@@ -111,7 +111,7 @@ struct OfflineBanner: View {
 
 struct NoWritingBanner: View {
     var body: some View {
-        Banner("No writing found on the board", message: "We didn't see any pen strokes in this class, so the notes have no board snapshots. Headings and key points come from what you said.", kind: .info, systemImage: "pencil.slash")
+        Banner("No writing found on the board", message: "The screen never changed and then held still, so the notes have no board snapshots. Headings and key points come from what you said.", kind: .info, systemImage: "pencil.slash")
     }
 }
 

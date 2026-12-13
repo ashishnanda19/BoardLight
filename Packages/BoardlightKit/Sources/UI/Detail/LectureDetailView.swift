@@ -200,12 +200,26 @@ struct NotesSectionEditor: View {
     let lecture: Lecture
     let section: NotesSection
     let showsSnapshot: Bool
+    /// What "Watch" does. Sample lectures just switch to the video tab.
+    var watch: (() -> Void)?
+
+    /// The board picture of a recorded class, or the sample sketch.
+    private var snapshot: NSImage? {
+        guard let folder = lecture.folder, let file = section.snapshots.last else { return nil }
+        return NSImage(contentsOf: folder.appending(path: file))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
             HStack(alignment: .top, spacing: Space.sm) {
-                if showsSnapshot {
-                    LectureThumbnail(topic: section.topic)
+                if showsSnapshot && (lecture.folder == nil || snapshot != nil) {
+                    Group {
+                        if let snapshot {
+                            Image(nsImage: snapshot).resizable().aspectRatio(contentMode: .fill)
+                        } else {
+                            LectureThumbnail(topic: section.topic)
+                        }
+                    }
                         .frame(width: 88, height: 55)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.ink, lineWidth: 1.5))
@@ -218,7 +232,7 @@ struct NotesSectionEditor: View {
                         .foregroundStyle(Palette.ink)
                         .accessibilityLabel("Section heading")
                     Button {
-                        model.detailTab = .video
+                        if let watch { watch() } else { model.detailTab = .video }
                     } label: {
                         Chip("Watch \(Format.duration(section.start))–\(Format.duration(section.end))", systemImage: "play.fill", tone: .neutral)
                     }
@@ -269,7 +283,7 @@ struct NotesSectionEditor: View {
     }
 }
 
-// MARK: - PDF page previews (drawn with the design system; Milestone 5 swaps in PDFKit output)
+// MARK: - PDF page previews of the sample lectures (recorded classes show their real notes.pdf)
 
 struct PDFPage<Content: View>: View {
     let content: Content

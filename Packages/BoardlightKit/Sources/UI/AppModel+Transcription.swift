@@ -1,9 +1,9 @@
 import Foundation
 import Library
 
-/// Work on one class's transcript.
+/// Work on one class's transcript or notes.
 public struct TranscriptionJob: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case transcript, english }
+    public enum Kind: Equatable, Sendable { case transcript, english, notes }
     public enum State: Equatable, Sendable {
         case waiting
         case running(TranscriptionStage)
@@ -18,13 +18,20 @@ public struct TranscriptionJob: Equatable, Sendable {
     }
 }
 
-/// One transcription at a time, and none started while a class is being recorded.
+/// One job at a time, and none started while a class is being recorded.
 extension AppModel {
     public func requestTranscript(_ id: UUID) { enqueue(.transcript, for: id) }
     public func requestEnglish(_ id: UUID) { enqueue(.english, for: id) }
 
+    /// Makes (or remakes) the notes, making the transcript first if there isn't one.
+    public func requestNotes(_ id: UUID) {
+        guard let lecture = store.lecture(id), notesService != nil else { return }
+        enqueue(lecture.isTranscribed ? .notes : .transcript, for: id)
+    }
+
     private func enqueue(_ kind: TranscriptionJob.Kind, for id: UUID) {
-        guard transcriber != nil, jobs[id]?.isActive != true else { return }
+        let engine: Any? = kind == .notes ? notesService : transcriber
+        guard engine != nil, jobs[id]?.isActive != true else { return }
         jobs[id] = TranscriptionJob(kind: kind, state: .waiting)
         jobQueue.append(id)
         startNextJob()
@@ -37,7 +44,7 @@ extension AppModel {
     }
 
     func startNextJob() {
-        guard runningJob == nil, phase == .idle, let transcriber, !jobQueue.isEmpty else { return }
+        guard runningJob == nil, phase == .idle, !jobQueue.isEmpty else { return }
         let id = jobQueue.removeFirst()
         guard let job = jobs[id], let lecture = store.lecture(id), let folder = lecture.folder, let movie = lecture.movieURL else {
             jobs[id] = nil
@@ -45,26 +52,23 @@ extension AppModel {
             return
         }
         let model = whisperModel.repositoryName
-        jobs[id]?.state = .running(.loadingModel)
+        jobs[id]?.state = .running(job.kind == .notes ? .findingBoard(0) : .loadingModel)
         let task = Task { @MainActor in
             let progress: @Sendable (TranscriptionStage) -> Void = { [weak self] stage in
                 Task { @MainActor in self?.note(stage, for: id) }
             }
             do {
-                var transcript: Transcript
-                switch job.kind {
-                case .transcript:
-                    transcript = try await transcriber.transcribe(movie: movie, model: model, progress: progress)
-                case .english:
-                    guard let existing = Transcript.read(from: folder) else { throw CocoaError(.fileNoSuchFile) }
-                    transcript = existing
-                    transcript.setWords(try await transcriber.translate(movie: movie, progress: progress), for: .english)
-                }
-                try Task.checkCancellation()
-                try transcript.write(to: folder)
+                try await run(job.kind, folder: folder, movie: movie, model: model, progress: progress)
                 jobs[id] = nil
                 reloadLibrary()
-                transcriptReady?(store.lecture(id)?.title ?? lecture.title)
+                let title = store.lecture(id)?.title ?? lecture.title
+                if job.kind == .notes {
+                    notesReady?(title)
+                } else {
+                    transcriptReady?(title)
+                    // Notes follow a first transcript by themselves (SPEC 4.3).
+                    if job.kind == .transcript, store.lecture(id)?.sections.isEmpty == true { requestNotes(id) }
+                }
             } catch {
                 // A cancelled job has already been removed.
                 if !Task.isCancelled { jobs[id] = TranscriptionJob(kind: job.kind, state: .failed(error.localizedDescription)) }
@@ -73,6 +77,49 @@ extension AppModel {
             startNextJob()
         }
         runningJob = (id, task)
+    }
+
+    private func run(_ kind: TranscriptionJob.Kind, folder: URL, movie: URL, model: String,
+                     progress: @escaping @Sendable (TranscriptionStage) -> Void) async throws {
+        if kind == .notes {
+            guard let notesService, let meta = LectureFolders.meta(in: folder), let transcript = Transcript.read(from: folder) else {
+                throw CocoaError(.fileNoSuchFile)
+            }
+            _ = try await notesService.makeNotes(folder: folder, meta: meta, transcript: transcript, progress: progress)
+            return
+        }
+        guard let transcriber else { return }
+        var transcript: Transcript
+        if kind == .english {
+            guard let existing = Transcript.read(from: folder) else { throw CocoaError(.fileNoSuchFile) }
+            transcript = existing
+            transcript.setWords(try await transcriber.translate(movie: movie, progress: progress), for: .english)
+        } else {
+            transcript = try await transcriber.transcribe(movie: movie, model: model, progress: progress)
+        }
+        try Task.checkCancellation()
+        try transcript.write(to: folder)
+    }
+
+    // MARK: Notes
+
+    /// Redraws notes.pdf after the notes or the title were edited. Returns false if it couldn't.
+    @discardableResult
+    public func redrawNotesPDF(_ id: UUID) -> Bool {
+        guard jobs[id]?.isActive != true, let notesService, let folder = store.lecture(id)?.folder,
+              let meta = LectureFolders.meta(in: folder), var notes = NotesDocument.read(from: folder) else { return false }
+        do {
+            let pages = try notesService.writePDF(notes, folder: folder, meta: meta)
+            if pages != notes.pageCount {
+                notes.pageCount = pages
+                try notes.write(to: folder)
+                store.update(id) { $0.notesPageCount = pages }
+            }
+            return true
+        } catch {
+            show("notes.pdf couldn't be saved.", kind: .error)
+            return false
+        }
     }
 
     private func note(_ stage: TranscriptionStage, for id: UUID) {

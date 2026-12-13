@@ -12,7 +12,7 @@ struct NotesIndexView: View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Notes", subtitle: "\(lectures.count) notes PDFs · \(lectures.reduce(0) { $0 + $1.notesPageCount }) pages")
             if lectures.isEmpty {
-                IndexEmpty(systemImage: "doc.text", title: "No notes yet", message: store.root == nil ? "Notes appear here after your first class finishes processing." : "Making notes from your recordings isn't part of this preview yet.")
+                IndexEmpty(systemImage: "doc.text", title: "No notes yet", message: "Notes appear here after your first class finishes processing.")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: Space.lg)], spacing: Space.lg) {

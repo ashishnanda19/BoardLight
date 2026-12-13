@@ -41,6 +41,26 @@ private struct FakeTranscriber: TranscriptionService {
     }
 }
 
+/// Writes notes.json without looking at any video.
+private struct FakeNotes: NotesService {
+    var fails = false
+
+    func makeNotes(folder: URL, meta: LectureMeta, transcript: Transcript,
+                   progress: @escaping @Sendable (TranscriptionStage) -> Void) async throws -> NotesDocument {
+        if fails { throw CocoaError(.fileReadUnknown) }
+        progress(.writingNotes)
+        let notes = NotesDocument(mode: .basic, script: meta.script, sections: [
+            NotesSection(heading: "Namaste", keyPoints: ["Hello"], start: 0, end: meta.duration, topic: .empty),
+        ], pageCount: 2)
+        try notes.write(to: folder)
+        return notes
+    }
+    func writePDF(_ notes: NotesDocument, folder: URL, meta: LectureMeta) throws -> Int {
+        try Data(meta.title.utf8).write(to: folder.appending(path: NotesDocument.pdfName))
+        return 3
+    }
+}
+
 @MainActor
 final class RecordingFlowTests: XCTestCase {
     private var root: URL!
@@ -64,14 +84,14 @@ final class RecordingFlowTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func makeModel(transcriber: FakeTranscriber? = nil) -> AppModel {
+    private func makeModel(transcriber: FakeTranscriber? = nil, notes: FakeNotes? = nil) -> AppModel {
         let environment = CaptureEnvironment(
             permission: { [unowned self] in granted.contains($0) ? .granted : .notGranted },
             request: { _ in false },
             sources: { [CaptureSourceInfo(id: "display:1", name: "Test display", detail: "", isWindow: false)] },
             microphones: { [MicrophoneInfo(id: "mic", name: "Test mic")] },
             defaultMicrophoneID: { "mic" })
-        return AppModel(onboardingComplete: true, engine: engine, transcriber: transcriber, environment: environment, defaults: defaults)
+        return AppModel(onboardingComplete: true, engine: engine, transcriber: transcriber, notes: notes, environment: environment, defaults: defaults)
     }
 
     private func wait(until condition: @autoclosure () -> Bool) async throws {
@@ -222,5 +242,52 @@ final class RecordingFlowTests: XCTestCase {
         XCTAssertEqual(second.defaultScript, .hindi)
         XCTAssertEqual(second.selectedMicID, "mic")
         XCTAssertEqual(second.recordShortcut.display, "⌃F5")
+    }
+
+    // MARK: Notes
+
+    private func record(_ model: AppModel) async throws -> UUID {
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.phase == .idle && !model.visibleLectures.isEmpty)
+        return model.visibleLectures[0].id
+    }
+
+    func testNotesFollowTheTranscriptByThemselves() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes())
+        var ready: [String] = []
+        model.notesReady = { ready.append($0) }
+        let id = try await record(model)
+        try await wait(until: model.store.lecture(id)?.sections.isEmpty == false && model.jobs[id] == nil)
+        XCTAssertEqual(model.store.lecture(id)?.sections.first?.heading, "Namaste")
+        XCTAssertEqual(model.store.lecture(id)?.notesPageCount, 2)
+        XCTAssertEqual(model.store.lecturesWithNotes.map(\.id), [id])
+        XCTAssertEqual(ready.count, 1)
+    }
+
+    func testEditedNotesAreSavedAndRedrawn() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes())
+        let id = try await record(model)
+        try await wait(until: model.store.lecture(id)?.sections.isEmpty == false && model.jobs[id] == nil)
+
+        model.store.update(id) { $0.sections[0].heading = "My heading" }
+        let folder = try XCTUnwrap(model.store.lecture(id)?.folder)
+        XCTAssertEqual(NotesDocument.read(from: folder)?.sections.first?.heading, "My heading")
+        XCTAssertTrue(model.redrawNotesPDF(id))
+        XCTAssertEqual(model.store.lecture(id)?.notesPageCount, 3)
+
+        model.reloadLibrary()
+        XCTAssertEqual(model.store.lecture(id)?.sections.first?.heading, "My heading")
+        XCTAssertEqual(model.store.lecture(id)?.notesPageCount, 3)
+    }
+
+    func testNotesThatFailSayWhyAndCanBeRetried() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes(fails: true))
+        let id = try await record(model)
+        try await wait(until: model.jobs[id]?.isActive == false)
+        XCTAssertEqual(model.jobs[id]?.kind, .notes)
+        XCTAssertEqual(model.store.lecture(id)?.isTranscribed, true, "the transcript is kept")
+        XCTAssertEqual(model.store.lecture(id)?.sections, [])
     }
 }

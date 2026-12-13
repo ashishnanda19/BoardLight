@@ -9,7 +9,9 @@ struct TranscriptPanel: View {
     let lecture: Lecture
     @ObservedObject var playback: Playback
 
-    private var job: TranscriptionJob? { model.jobs[lecture.id] }
+    private var job: TranscriptionJob? {
+        model.jobs[lecture.id].flatMap { $0.kind == .notes ? nil : $0 }
+    }
     private var paragraphs: [TranscriptParagraph]? { lecture.transcripts[lecture.script] }
 
     var body: some View {

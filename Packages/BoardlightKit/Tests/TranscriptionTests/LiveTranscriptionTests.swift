@@ -79,3 +79,14 @@ final class LiveTranscriptionTests: XCTestCase {
         print("LIVE cancel: stopped \(String(format: "%.1f", -cancelledAt.timeIntervalSinceNow)) s after asking")
     }
 }
+
+/// Writes transcript.json into a class folder (`BOARDLIGHT_LIVE_CLASS=<folder>`), for the notes check.
+final class LiveClassTranscriptTests: XCTestCase {
+    func testTranscribeAClassFolder() async throws {
+        guard let path = ProcessInfo.processInfo.environment["BOARDLIGHT_LIVE_CLASS"] else { throw XCTSkip("set BOARDLIGHT_LIVE_CLASS") }
+        let folder = URL(fileURLWithPath: path)
+        let transcript = try await WhisperService().transcribe(
+            movie: folder.appending(path: "original.mov"), model: "openai_whisper-large-v3-v20240930_626MB") { _ in }
+        try transcript.write(to: folder)
+    }
+}

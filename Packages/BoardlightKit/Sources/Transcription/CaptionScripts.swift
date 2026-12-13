@@ -103,5 +103,12 @@ public enum CaptionScripts {
         "प्रॉब्लम": "problem", "सॉल्यूशन": "solution", "स्टेप": "step", "वैल्यू": "value",
         "स्ट्रक्चर": "structure", "बबल": "bubble", "मर्ज": "merge", "डाउट": "doubt",
         "एलेमेंट": "element", "टॉपिक्स": "topics",
+        "सोर्ट": "sort", "सोर्टिंग": "sorting", "एलीमेंट": "element", "एलमेंट": "element", "एलमंट": "element",
+        "एलिमेंट्स": "elements", "एलीमेंट्स": "elements", "एलमेंट्स": "elements", "एलमंट्स": "elements",
+        "स्वैप": "swap", "स्वाप": "swap", "कंपेयर": "compare", "कंपेर": "compare", "कम्पेयर": "compare",
+        "कंपेरिजन": "comparison", "कंपेरिजंस": "comparisons", "कंपेरिसंस": "comparisons",
+        "कंपलेक्सिटी": "complexity", "कामप्लेक्सिटी": "complexity", "लिनियर": "linear", "लिनेर": "linear",
+        "वर्स्ट": "worst", "बेस्ट": "best", "एवरेज": "average", "स्क्वेयर": "square", "स्क्वायर": "square",
+        "एडजेसेंट": "adjacent", "एजेसेंट": "adjacent", "अजेसंट": "adjacent",
     ])
 }

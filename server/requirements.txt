@@ -1,0 +1,7 @@
+anthropic==2.20.0
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic==2.14.4
+# for the tests
+pytest==9.2.0
+httpx2==2.18.1

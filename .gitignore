@@ -13,3 +13,8 @@ website/downloads/
 # Private class recordings and reports stay on this Mac
 test-audio/*
 !test-audio/README.md
+
+# Server
+server/.venv/
+__pycache__/
+.pytest_cache/

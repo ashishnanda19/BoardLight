@@ -131,9 +131,12 @@ struct LibraryView: View {
         case .processing(_, let p, _): return [.processing(percent: Int(p * 100))]
         case .failed: return [.failed]
         case .recorded:
-            if case .running(.transcribing(let part)) = model.jobs[lecture.id]?.state {
+            switch model.jobs[lecture.id]?.state {
+            case .running(.transcribing(let part)), .running(.findingBoard(let part)):
                 return [.recorded, .processing(percent: Int(part * 100))]
+            default: break
             }
+            if !lecture.sections.isEmpty { return [.recorded, lecture.notesMode == .ai ? .notesReady : .basicNotes] }
             return lecture.isTranscribed ? [.recorded, .transcript] : [.recorded]
         case .ready:
             var s: [StatusChip.Status] = [lecture.notesMode == .ai ? .notesReady : .basicNotes]

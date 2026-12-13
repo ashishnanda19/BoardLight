@@ -97,6 +97,8 @@ Transcript ready → find board snapshots → split into sections → write head
 - `Snapshots`: samples the video twice a second as a small grey picture. A snapshot is taken when something new has appeared, the picture has held still for 3 s and the pen log shows no stroke for 3 s. A board is also kept if it is wiped or switched before that. Areas that move all the time (webcam) are ignored. Near-duplicates are removed.
 - `Sections`: about one section per 6 minutes (at most 10). Boundaries are chosen where the vocabulary changes, helped by pauses, finished boards and phrases like "next" or "ab".
 - `NotesExport`: `NotesProvider` with two implementations (on-device extractive, and the Boardlight server), and the PDF.
+- On-device notes read the title written on a board (Vision text recognition) and use it as the section heading. All reads for one class share a 90 s limit: the first read in a newly installed app takes about 35 s and was once seen never to return. Without a title the heading comes from the words.
+- The video is decoded in its own colour format and shrunk with Accelerate, which is several times faster than asking AVFoundation to resize.
 - `server/`: the first piece of the Milestone 7 backend: one `POST /v1/notes` endpoint that calls Claude Haiku 5.5.
 
 ### Decisions that would be expensive to change later

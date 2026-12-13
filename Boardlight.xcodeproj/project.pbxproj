@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1E452EF4C5F84477D09EFE27 /* NotesExport in Frameworks */ = {isa = PBXBuildFile; productRef = F4D2BA606ED28F01651DE426 /* NotesExport */; };
 		21BC7EBA01864AA72FF790FE /* Library in Frameworks */ = {isa = PBXBuildFile; productRef = F9FF02D9BAD9B1CEE4CAE015 /* Library */; };
 		32385F66E7776AE5A1AD8D8C /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 591C1F9C6F1EF2CD14F35E57 /* DesignSystem */; };
 		544ED7029AFE8DCAC7A4E14D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 623AECF37B1BF1163B23F1E8 /* Assets.xcassets */; };
@@ -41,6 +42,7 @@
 				813A99FC2252CAD22CFE53F9 /* UI in Frameworks */,
 				7090FEEC5267E769DEC4E8F6 /* Capture in Frameworks */,
 				D926ACED9CCE8FA1B58F1B3E /* Transcription in Frameworks */,
+				1E452EF4C5F84477D09EFE27 /* NotesExport in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -108,6 +110,7 @@
 				C97AFA6593EADF7377B36FDF /* UI */,
 				CC9A658E60256D44D46552A1 /* Capture */,
 				8A3D6FDCBAE8E2B4902A8199 /* Transcription */,
+				F4D2BA606ED28F01651DE426 /* NotesExport */,
 			);
 			productName = Boardlight;
 			productReference = 19481CCDAAD110F279CBB3B1 /* Boardlight.app */;
@@ -389,6 +392,10 @@
 		CC9A658E60256D44D46552A1 /* Capture */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Capture;
+		};
+		F4D2BA606ED28F01651DE426 /* NotesExport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NotesExport;
 		};
 		F9FF02D9BAD9B1CEE4CAE015 /* Library */ = {
 			isa = XCSwiftPackageProductDependency;

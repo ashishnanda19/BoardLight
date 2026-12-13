@@ -2,6 +2,7 @@ import Capture
 import Combine
 import DesignSystem
 import Library
+import NotesExport
 import SwiftUI
 import Transcription
 import UI
@@ -12,7 +13,9 @@ struct BoardlightApp: App {
     @StateObject private var model: AppModel
 
     init() {
-        let model = AppModel(engine: LiveRecordingEngine(), transcriber: WhisperService())
+        // The notes server is only used if its address has been set by hand (server/README.md).
+        let notes = NotesMaker(server: { UserDefaults.standard.string(forKey: "notesServerURL").flatMap(URL.init(string:)) })
+        let model = AppModel(engine: LiveRecordingEngine(), transcriber: WhisperService(), notes: notes)
         _model = StateObject(wrappedValue: model)
         AppDelegate.sharedModel = model
     }
@@ -155,8 +158,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             guard let model = Self.sharedModel else { return }
             overlays = RecordingOverlayController(model: model)
             registerHotKey(for: model)
-            model.transcriptReady = { title in
-                Self.notify("Transcript ready", "\(title): open Boardlight to read it and export captions.")
+            model.notesReady = { title in
+                Self.notify("Notes ready", "\(title): open Boardlight to read and export them.")
             }
         }
         UNUserNotificationCenter.current().delegate = self

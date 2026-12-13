@@ -53,7 +53,9 @@ public struct MainWindowView: View {
                 LibraryView(store: store)
             }
         case .notes:
-            if let id = model.openLectureID, store.lecture(id)?.status == .ready {
+            if let id = model.openLectureID, let lecture = store.lecture(id), lecture.status == .recorded {
+                RecordedLectureView(store: store, lectureID: id).id(id)
+            } else if let id = model.openLectureID, store.lecture(id)?.status == .ready {
                 LectureDetailView(store: store, lectureID: id)
             } else {
                 NotesIndexView(store: store)

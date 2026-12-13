@@ -190,6 +190,8 @@ public final class AppModel: ObservableObject {
     var runningJob: (id: UUID, task: Task<Void, Never>)?
     /// Set by the app: posts a system notification.
     public var transcriptReady: ((String) -> Void)?
+    let notesService: (any NotesService)?
+    public var notesReady: ((String) -> Void)?
 
     var ticker: Timer?
     var startTask: Task<Void, Never>?
@@ -200,11 +202,12 @@ public final class AppModel: ObservableObject {
     var lastToggle = Date.distantPast
 
     public init(store: LectureStore? = nil, onboardingComplete: Bool? = nil, engine: (any RecordingEngine)? = nil,
-                transcriber: (any TranscriptionService)? = nil,
+                transcriber: (any TranscriptionService)? = nil, notes: (any NotesService)? = nil,
                 environment: CaptureEnvironment = .live, defaults: UserDefaults = .standard) {
         self.store = store ?? LectureStore(lectures: engine == nil ? nil : [])
         self.engine = engine
         self.transcriber = transcriber
+        self.notesService = notes
         self.environment = environment
         self.defaults = defaults
         self.onboardingComplete = onboardingComplete ?? defaults.bool(forKey: "onboardingComplete")

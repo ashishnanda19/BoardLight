@@ -130,3 +130,37 @@ With WhisperKit's default settings, longer Hindi audio lost sentences, sometimes
 - English uses the Small model, because Large v3 turbo can't translate; expect weaker results than the other two scripts.
 - A transcription already running keeps going if you start recording, which may affect the recording on a slower Mac.
 - Changing the spelling rules does not rewrite transcripts already made.
+
+## Milestone 5: Notes PDF (built; Claude path not run with a real key; no real class tried)
+
+### What was built
+- Board pictures: taken when new writing has appeared and the screen and pen have rested for 3 s, or just before a wipe. A webcam bubble is ignored and repeated boards are dropped.
+- Sections by topic, each with a heading, key points, up to three board pictures and a time range.
+- A4 `notes.pdf` (title page, section pages, "Watch this part" times), saved in the class folder.
+- Notes tab: PDF preview with zoom, editable headings and key points, board thumbnail and time chip that jumps to the video, Regenerate, Export PDF, Copy as text.
+- Two writers behind `NotesProvider`: on the Mac (picks sentences from the transcript) and the server (Claude Haiku 5.5). If the server can't be reached, the Mac one is used.
+- `server/`: one `POST /v1/notes` endpoint with prompt caching and token and cost logging.
+
+### How to run
+Record or open a class; notes follow the transcript by themselves. To try Claude notes, see `server/README.md`.
+
+### How it was tested
+- 80 Swift tests pass, 6 skipped (they need a real recording, model or server). 7 server tests pass with a stand-in for Claude.
+- The app's client against the real server with a stand-in Claude: the two agree on the format. A plain `http` request to this Mac is allowed from an app bundle.
+- A made-up 80 s class (macOS Hindi voice, drawn board, moving cursor and webcam-like square): two boards, a sensible heading and a readable 3-page PDF.
+- That class repeated to 10.7 minutes: notes in 16 s on an M3 Pro, about 90 s for an hour. Transcription takes far longer than this.
+
+### Faults found and fixed
+- A change on screen just after a half-second mark, followed by stillness, was never seen.
+- A board written out again later in a class was saved twice.
+- Reading board titles could stall and leave the notes unfinished.
+
+### Not tested yet
+- Claude with a real key, so note quality and cost per class are unknown.
+- A real class, an hour-long recording, and an M1 with 8 GB.
+- The Notes tab by hand: editing, zoom, the Export panel.
+
+### Known limits
+- Without the server, key points are sentences picked from the transcript, not rewritten. Expect them to read like speech and to carry transcription mistakes.
+- Some spoken English technical words are still spelled oddly in Roman script.
+- The server has no sign-in or credits. Do not deploy it.
