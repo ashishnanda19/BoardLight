@@ -23,6 +23,11 @@ extension AppModel {
         selectedSourceID = defaults.string(forKey: "sourceID")
         selectedMicID = defaults.string(forKey: "microphoneID")
         if let choice = defaults.string(forKey: "whisperModel").flatMap(WhisperModel.init) { whisperModel = choice }
+        if defaults.object(forKey: "speedUpFactor") != nil { speedUpFactor = defaults.double(forKey: "speedUpFactor") }
+        if defaults.object(forKey: "captionSize") != nil { captionSize = defaults.double(forKey: "captionSize") }
+        basicNotesOnly = defaults.bool(forKey: "basicNotesOnly")
+        if defaults.object(forKey: "burnInCaptions") != nil { burnInCaptions = defaults.bool(forKey: "burnInCaptions") }
+        if defaults.object(forKey: "cutFillers") != nil { cutFillers = defaults.bool(forKey: "cutFillers") }
 
         engine?.onUnexpectedStop = { [weak self] reason in
             self?.recordingStoppedByItself(reason)
@@ -183,7 +188,8 @@ extension AppModel {
             if webcamEnabled && !source.isWindow, let window = await showWebcam?() { included = [window] }
             try await engine.start(RecordingRequest(
                 sourceID: source.id, microphoneID: currentMicrophone?.id, folder: folder,
-                excludedBundleID: Bundle.main.bundleIdentifier, includedWindowIDs: included))
+                excludedBundleID: Bundle.main.bundleIdentifier, includedWindowIDs: included,
+                hidesPointer: permission(.inputMonitoring) == .granted))
         } catch {
             try? FileManager.default.removeItem(at: folder)
             phase = .idle
@@ -193,6 +199,8 @@ extension AppModel {
         }
         recordingFolder = folder
         meta.inputLogged = permission(.inputMonitoring) == .granted
+        // In case the app doesn't get to finish; corrected when it does.
+        meta.pointerHidden = meta.inputLogged
         try? LectureFolders.write(meta, to: folder)
         phase = .recording
         startTicker(every: 0.1) { model in
@@ -217,6 +225,7 @@ extension AppModel {
                 meta.duration = result.duration
                 meta.state = .recorded
                 meta.inputLogged = result.loggedInput
+                meta.pointerHidden = result.pointerHidden
                 try LectureFolders.write(meta, to: folder)
             }
             saved = true

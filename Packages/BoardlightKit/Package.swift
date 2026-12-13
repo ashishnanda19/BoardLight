@@ -13,6 +13,8 @@ let package = Package(
         .library(name: "EventLog", targets: ["EventLog"]),
         .library(name: "Transcription", targets: ["Transcription"]),
         .library(name: "NotesExport", targets: ["NotesExport"]),
+        .library(name: "ReelRenderer", targets: ["ReelRenderer"]),
+        .library(name: "ReelPicker", targets: ["ReelPicker"]),
         .executable(name: "boardlight-asr", targets: ["boardlight-asr"]),
     ],
     dependencies: [
@@ -29,7 +31,7 @@ let package = Package(
         ),
         .target(
             name: "UI",
-            dependencies: ["DesignSystem", "Library", "Capture"]
+            dependencies: ["DesignSystem", "Library", "Capture", "ReelRenderer"]
         ),
         .target(name: "EventLog"),
         .target(name: "Capture", dependencies: ["EventLog"]),
@@ -38,6 +40,10 @@ let package = Package(
         .target(name: "Sections", dependencies: ["Library"]),
         .target(name: "NotesExport", dependencies: ["DesignSystem", "EventLog", "Library", "Sections", "Snapshots"]),
         .testTarget(name: "NotesTests", dependencies: ["NotesExport", "Sections", "Snapshots", "Library"]),
+        .target(name: "ReelRenderer", dependencies: ["DesignSystem", "EventLog", "Library"]),
+        .testTarget(name: "ReelRendererTests", dependencies: ["ReelRenderer", "EventLog", "Library"]),
+        .target(name: "ReelPicker", dependencies: ["EventLog", "Library", "ReelRenderer", "Sections"]),
+        .testTarget(name: "ReelPickerTests", dependencies: ["ReelPicker", "ReelRenderer", "EventLog", "Library"]),
         .testTarget(name: "EventLogTests", dependencies: ["EventLog"]),
         .testTarget(name: "UITests", dependencies: ["UI", "Library", "Capture"]),
         .testTarget(name: "CaptureTests", dependencies: ["Capture", "EventLog"]),

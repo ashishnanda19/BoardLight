@@ -21,7 +21,9 @@ private final class FakeEngine: RecordingEngine {
     }
     func pause() { paused = true }
     func resume() { paused = false }
-    func stop() async throws -> RecordingResult { RecordingResult(duration: elapsed, loggedInput: true) }
+    func stop() async throws -> RecordingResult {
+        RecordingResult(duration: elapsed, loggedInput: true, pointerHidden: request?.hidesPointer ?? false)
+    }
 }
 
 private struct FakeTranscriber: TranscriptionService {
@@ -61,6 +63,18 @@ private struct FakeNotes: NotesService {
     }
 }
 
+/// Writes reels.json without looking at any video.
+private struct FakeReels: ReelService {
+    func pickReels(folder: URL, meta: LectureMeta, transcript: Transcript,
+                   progress: @escaping @Sendable (Double) -> Void) async throws -> ReelsDocument {
+        var document = ReelsDocument.read(from: folder) ?? ReelsDocument(clips: [])
+        progress(0.5)
+        document.clips.append(ReelClip(title: "Reel \(document.clips.count + 1)", start: 0, end: 30, duration: 28))
+        try document.write(to: folder)
+        return document
+    }
+}
+
 @MainActor
 final class RecordingFlowTests: XCTestCase {
     private var root: URL!
@@ -84,14 +98,14 @@ final class RecordingFlowTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func makeModel(transcriber: FakeTranscriber? = nil, notes: FakeNotes? = nil) -> AppModel {
+    private func makeModel(transcriber: FakeTranscriber? = nil, notes: FakeNotes? = nil, reels: FakeReels? = nil) -> AppModel {
         let environment = CaptureEnvironment(
             permission: { [unowned self] in granted.contains($0) ? .granted : .notGranted },
             request: { _ in false },
             sources: { [CaptureSourceInfo(id: "display:1", name: "Test display", detail: "", isWindow: false)] },
             microphones: { [MicrophoneInfo(id: "mic", name: "Test mic")] },
             defaultMicrophoneID: { "mic" })
-        return AppModel(onboardingComplete: true, engine: engine, transcriber: transcriber, notes: notes, environment: environment, defaults: defaults)
+        return AppModel(onboardingComplete: true, engine: engine, transcriber: transcriber, notes: notes, reels: reels, environment: environment, defaults: defaults)
     }
 
     private func wait(until condition: @autoclosure () -> Bool) async throws {
@@ -280,6 +294,66 @@ final class RecordingFlowTests: XCTestCase {
         model.reloadLibrary()
         XCTAssertEqual(model.store.lecture(id)?.sections.first?.heading, "My heading")
         XCTAssertEqual(model.store.lecture(id)?.notesPageCount, 3)
+    }
+
+    func testReelsFollowTheNotesAndChoicesSurviveAReload() async throws {
+        engine.elapsed = 120
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes(), reels: FakeReels())
+        let id = try await record(model)
+        try await wait(until: model.store.lecture(id)?.reels.count == 1 && model.jobs[id] == nil)
+        let reel = try XCTUnwrap(model.store.lecture(id)?.reels.first)
+        XCTAssertEqual(reel.end, 30)
+        XCTAssertEqual(reel.captions[.hinglish], "namaste")
+
+        model.store.setDecision(.kept, reel: reel.id, in: id)
+        model.store.update(id) { $0.reels[0].title = "Base case" }
+        model.requestReels(id)
+        try await wait(until: model.store.lecture(id)?.reels.count == 2 && model.jobs[id] == nil)
+        let again = try XCTUnwrap(model.store.lecture(id)?.reels.first)
+        XCTAssertEqual(again.title, "Base case")
+        XCTAssertEqual(again.decision, .kept)
+    }
+
+    func testAClassUnderAMinuteGetsNoReels() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes(), reels: FakeReels())
+        let id = try await record(model)
+        try await wait(until: model.store.lecture(id)?.sections.isEmpty == false && model.jobs[id] == nil)
+        XCTAssertEqual(model.store.lecture(id)?.reels.count, 0)
+    }
+
+    func testThePointerIsLeftOutOnlyWhenItCanBeDrawnBack() async throws {
+        let model = makeModel()
+        _ = try await record(model)
+        XCTAssertEqual(engine.request?.hidesPointer, true)
+        let folder = root.appending(path: try XCTUnwrap(classFolders.first))
+        XCTAssertEqual(LectureFolders.meta(in: folder)?.pointerHidden, true)
+
+        granted.remove(.inputMonitoring)
+        let second = makeModel()
+        second.startRecording()
+        try await wait(until: second.phase == .recording)
+        XCTAssertEqual(engine.request?.hidesPointer, false)
+        second.stopRecording()
+        try await wait(until: second.phase == .idle)
+    }
+
+    /// Exports everything from a real class folder (`BOARDLIGHT_LIVE_CLASS=<folder>`).
+    func testExportAllFromARealClass() async throws {
+        guard let path = ProcessInfo.processInfo.environment["BOARDLIGHT_LIVE_CLASS"] else { throw XCTSkip("set BOARDLIGHT_LIVE_CLASS") }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: root.appending(path: "class"))
+        let model = makeModel()
+        model.revealFiles = nil
+        let lecture = try XCTUnwrap(model.visibleLectures.first)
+        let out = root.appending(path: "out")
+        model.exportAll(lecture, into: out)
+        for _ in 0..<3000 where model.export != nil { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertNil(model.export)
+        let target = out.appending(path: AppModel.fileName(lecture.title))
+        let files = try FileManager.default.contentsOfDirectory(atPath: target.path).sorted()
+        print("LIVE export:", files)
+        XCTAssertTrue(files.contains("Full class.mp4") && files.contains("Full class.srt") && files.contains("Notes.pdf"), "\(files)")
+        XCTAssertGreaterThanOrEqual(files.filter { $0.hasPrefix("0") }.count, 3, "\(files)")
     }
 
     func testNotesThatFailSayWhyAndCanBeRetried() async throws {

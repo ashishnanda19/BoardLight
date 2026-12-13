@@ -15,7 +15,8 @@ struct RecordedNotesTab: View {
     @State private var zoom = PDFZoom()
     @State private var confirmingRegenerate = false
 
-    private var job: TranscriptionJob? { model.jobs[lecture.id] }
+    // Reels being cut is no reason to hide the notes.
+    private var job: TranscriptionJob? { model.jobs[lecture.id].flatMap { $0.kind == .reels ? nil : $0 } }
 
     var body: some View {
         if let job, job.isActive {

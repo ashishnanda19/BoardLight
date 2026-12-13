@@ -61,7 +61,11 @@ public struct MainWindowView: View {
                 NotesIndexView(store: store)
             }
         case .reels:
-            ReelsIndexView(store: store)
+            if let id = model.openLectureID, let lecture = store.lecture(id), lecture.status == .recorded {
+                RecordedLectureView(store: store, lectureID: id).id(id)
+            } else {
+                ReelsIndexView(store: store)
+            }
         case .settings:
             SettingsView(store: store, embedded: true)
         case .plans:

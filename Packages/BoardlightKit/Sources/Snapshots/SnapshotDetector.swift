@@ -1,3 +1,4 @@
+import EventLog
 import Foundation
 
 /// A small grey copy of one video frame.
@@ -11,16 +12,6 @@ public struct GrayFrame: Sendable {
         self.width = width
         self.height = height
         self.pixels = pixels
-    }
-}
-
-/// A moment the pen or mouse button was held down.
-public struct Stroke: Equatable, Sendable {
-    public var start: TimeInterval
-    public var end: TimeInterval
-    public init(start: TimeInterval, end: TimeInterval) {
-        self.start = start
-        self.end = end
     }
 }
 

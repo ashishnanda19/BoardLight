@@ -10,7 +10,7 @@ struct TranscriptPanel: View {
     @ObservedObject var playback: Playback
 
     private var job: TranscriptionJob? {
-        model.jobs[lecture.id].flatMap { $0.kind == .notes ? nil : $0 }
+        model.jobs[lecture.id].flatMap { $0.kind == .transcript || $0.kind == .english ? $0 : nil }
     }
     private var paragraphs: [TranscriptParagraph]? { lecture.transcripts[lecture.script] }
 
@@ -122,11 +122,9 @@ struct TranscriptPanel: View {
         VStack(alignment: .leading, spacing: Space.sm) {
             Rectangle().fill(Palette.line).frame(height: 1)
             VStack(alignment: .leading, spacing: Space.sm) {
-                if lecture.fillerSavings >= 1 {
-                    Text("Filler words and long pauses add up to \(Format.savings(lecture.fillerSavings)). Cutting them from the video isn't available yet.")
-                        .textStyle(.small).foregroundStyle(Palette.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text("This .srt matches the original video. An exported edit gets its own.")
+                    .textStyle(.small).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 SecondaryButton("Export .srt", systemImage: "captions.bubble", size: .small) {
                     if let url = model.exportSubtitles(lecture) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                 }

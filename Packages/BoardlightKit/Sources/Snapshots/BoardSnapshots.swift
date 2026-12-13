@@ -29,28 +29,7 @@ public enum BoardSnapshots {
     static let savedWidth: CGFloat = 1600
 
     /// The times a mouse button or the pen was held down, from the input log.
-    public static func strokes(in log: EventLogDocument) -> [Stroke] {
-        var result: [Stroke] = []
-        var down: TimeInterval?
-        var last: TimeInterval = 0
-        for event in log.events {
-            switch event.type {
-            case .down:
-                if down == nil { down = event.t }
-                last = event.t
-            case .move where down != nil:
-                last = event.t
-            case .up:
-                if let start = down { result.append(Stroke(start: start, end: event.t)) }
-                down = nil
-            default:
-                break
-            }
-        }
-        // An "up" lost to a pause or the end of the recording.
-        if let start = down { result.append(Stroke(start: start, end: last)) }
-        return result
-    }
+    public static func strokes(in log: EventLogDocument) -> [Stroke] { log.strokes }
 
     /// Looks through the movie and saves the board pictures into `folder`/`subfolder`.
     public static func extract(movie: URL, strokes: [Stroke], folder: URL, subfolder: String,

@@ -122,3 +122,9 @@ Notes ready → pick 3 to 5 clips → save them as reel plans. Reels and the edi
 - **One edit timeline and one renderer** for preview, export and subtitles, so what you see is what you get. `original.mov` is never changed.
 - **A new `reels/reels.json`** holds the chosen clips, titles and keep/discard. Video files appear in `reels/` only on export.
 - **Free-plan limits (720p, watermark) follow the sample account** until payments exist in Milestone 7.
+
+### Decided while building
+- A long pause is cut around the strokes in it: only the drawing itself (plus a short breath) is kept, not the whole pause.
+- The reel window ignores strokes shorter than 0.4 s, so a stray click doesn't drag it away.
+- An export is written to a hidden file and moved into place when complete. Quitting during an export stops it and leaves no partial file.
+- Clearing a reel's title removes its title card.

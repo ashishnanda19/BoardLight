@@ -162,11 +162,12 @@ public final class AppModel: ObservableObject {
     }
     /// True while the user is typing a new shortcut, so the old one doesn't start a recording.
     @Published public var isEditingShortcut = false
-    @Published public var speedUpFactor: Double = 2.0
-    @Published public var captionSize: Double = 1.0
-    @Published public var basicNotesOnly = false
+    @Published public var speedUpFactor: Double = 2.0 { didSet { persist(speedUpFactor, "speedUpFactor") } }
+    @Published public var captionSize: Double = 1.0 { didSet { persist(captionSize, "captionSize") } }
+    @Published public var basicNotesOnly = false { didSet { persist(basicNotesOnly, "basicNotesOnly") } }
     @Published public var whisperModel: WhisperModel = .largeV3 { didSet { persist(whisperModel.rawValue, "whisperModel") } }
-    @Published public var burnInCaptions = true
+    @Published public var burnInCaptions = true { didSet { persist(burnInCaptions, "burnInCaptions") } }
+    @Published public var cutFillers = true { didSet { persist(cutFillers, "cutFillers") } }
 
     // Debug
     @Published public var simulated: Set<SimulatedState> = []
@@ -192,6 +193,12 @@ public final class AppModel: ObservableObject {
     public var transcriptReady: ((String) -> Void)?
     let notesService: (any NotesService)?
     public var notesReady: ((String) -> Void)?
+    let reelService: (any ReelService)?
+    public var reelsReady: ((String) -> Void)?
+    @Published public var export: ExportJob?
+    var exportTask: Task<Void, Never>?
+    /// Shows exported files in Finder.
+    public var revealFiles: (([URL]) -> Void)? = { NSWorkspace.shared.activateFileViewerSelecting($0) }
 
     var ticker: Timer?
     var startTask: Task<Void, Never>?
@@ -203,11 +210,13 @@ public final class AppModel: ObservableObject {
 
     public init(store: LectureStore? = nil, onboardingComplete: Bool? = nil, engine: (any RecordingEngine)? = nil,
                 transcriber: (any TranscriptionService)? = nil, notes: (any NotesService)? = nil,
+                reels: (any ReelService)? = nil,
                 environment: CaptureEnvironment = .live, defaults: UserDefaults = .standard) {
         self.store = store ?? LectureStore(lectures: engine == nil ? nil : [])
         self.engine = engine
         self.transcriber = transcriber
         self.notesService = notes
+        self.reelService = reels
         self.environment = environment
         self.defaults = defaults
         self.onboardingComplete = onboardingComplete ?? defaults.bool(forKey: "onboardingComplete")

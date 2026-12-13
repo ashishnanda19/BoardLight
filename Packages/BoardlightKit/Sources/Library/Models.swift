@@ -118,6 +118,9 @@ public struct Reel: Identifiable, Hashable, Sendable {
     public var topic: BoardTopic
     /// How far into the board the reel crop sits (0...1), so previews differ.
     public var cropFocus: Double
+    /// Where a recorded reel stops in the class, and its still. nil for sample data.
+    public var end: TimeInterval?
+    public var picture: URL?
 
     public init(id: UUID = UUID(), title: String, start: TimeInterval, duration: TimeInterval, captions: [CaptionScript: String], highlightedWord: Int, decision: KeepDecision = .undecided, topic: BoardTopic, cropFocus: Double) {
         self.id = id
@@ -196,6 +199,21 @@ public struct Lecture: Identifiable, Hashable, Sendable {
         }
         fillerSavings = transcript.cutSavings
         isTranscribed = true
+    }
+
+    public mutating func apply(_ document: ReelsDocument, transcript: Transcript?) {
+        reels = document.clips.map { clip in
+            var captions: [CaptionScript: String] = [:]
+            for script in CaptionScript.allCases {
+                let words = (transcript?.words(script) ?? []).filter { !$0.isFiller && $0.start >= clip.start && $0.end <= clip.end }
+                if !words.isEmpty { captions[script] = words.prefix(8).map(\.text).joined(separator: " ") }
+            }
+            var reel = Reel(id: clip.id, title: clip.title, start: clip.start, duration: clip.duration, captions: captions,
+                            highlightedWord: 0, decision: clip.decision, topic: .empty, cropFocus: 0.5)
+            reel.end = clip.end
+            reel.picture = clip.picture.flatMap { folder?.appending(path: $0) }
+            return reel
+        }
     }
 
     public mutating func apply(_ notes: NotesDocument) {

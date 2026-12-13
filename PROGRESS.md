@@ -164,3 +164,36 @@ Record or open a class; notes follow the transcript by themselves. To try Claude
 - Without the server, key points are sentences picked from the transcript, not rewritten. Expect them to read like speech and to carry transcription mistakes.
 - Some spoken English technical words are still spelled oddly in Roman script.
 - The server has no sign-in or credits. Do not deploy it.
+
+## Milestone 6: Reels and smart edit (built; no real class tried, not tested by hand)
+
+### What was built
+- Reels: 3 to 5 clips of 20 to 60 s on whole sentences, chosen on the Mac or by Claude through the server (`POST /v1/reels`), with the Mac as fallback.
+- Upright 1080x1920 picture that follows the pen with eased moves, fillers and long pauses removed, word-by-word captions with the spoken word highlighted, and a title card for the first 2 s.
+- Reels tab: play in place, title, Keep, Discard, export kept reels, find more reels. "Export all" saves the reels, the edited class, its `.srt` and the notes in one folder.
+- Full video tab: zoom on writing, a drawn pointer that hides while still, long silent writing sped up 1.5x or 2x, optional filler cuts and burned-in captions, before/after with the time saved.
+
+### How to run
+Record or open a class. Reels follow the notes by themselves; classes under a minute get none. Edit settings are on the Full video tab.
+
+### How it was tested
+- 111 Swift tests pass, 9 skipped (they need a real recording, model, server or recording permission). 10 server tests pass with a stand-in for Claude.
+- The live screen recording test passes with the new start order, without microphone or Input Monitoring.
+- The app's client against the real server with a stand-in Claude, for notes and reels.
+- A made-up 80 s class: 3 reels of 20 to 23 s picked in 0.3 s, one reel exported in 3.6 s, the full edit in 12.5 s (80.1 s became 76.4 s). Export all produced every file.
+- Frames from the exports checked by eye: captions, highlight, title card, pointer, zoom and reel window.
+- The release app launches and quits cleanly.
+
+### Not tested yet
+- A real class, an hour-long recording, and an M1 with 8 GB. An hour's full export is extrapolated at about 10 minutes on an M3 Pro.
+- Claude with a real key.
+- Clicking through the Reels and Full video tabs by hand.
+- A recording with Input Monitoring allowed, where the pointer is left out and drawn back.
+
+### Known limits
+- Without the server, clips and titles come from simple scoring of the transcript, and can be rough.
+- A webcam bubble can fall outside the picture when zoomed or cropped for a reel.
+- The title card covers the top of the board for 2 s.
+- Exporting while recording may affect the recording.
+- The free-plan watermark and 720p follow the sample account until Milestone 7.
+

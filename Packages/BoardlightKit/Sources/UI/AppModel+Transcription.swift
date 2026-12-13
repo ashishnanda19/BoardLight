@@ -1,9 +1,9 @@
 import Foundation
 import Library
 
-/// Work on one class's transcript or notes.
+/// Work on one class's transcript, notes or reels.
 public struct TranscriptionJob: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case transcript, english, notes }
+    public enum Kind: Equatable, Sendable { case transcript, english, notes, reels }
     public enum State: Equatable, Sendable {
         case waiting
         case running(TranscriptionStage)
@@ -29,8 +29,18 @@ extension AppModel {
         enqueue(lecture.isTranscribed ? .notes : .transcript, for: id)
     }
 
+    /// Picks reels, or more of them.
+    public func requestReels(_ id: UUID) {
+        guard let lecture = store.lecture(id), reelService != nil else { return }
+        enqueue(lecture.isTranscribed ? .reels : .transcript, for: id)
+    }
+
     private func enqueue(_ kind: TranscriptionJob.Kind, for id: UUID) {
-        let engine: Any? = kind == .notes ? notesService : transcriber
+        let engine: Any? = switch kind {
+        case .notes: notesService
+        case .reels: reelService
+        case .transcript, .english: transcriber
+        }
         guard engine != nil, jobs[id]?.isActive != true else { return }
         jobs[id] = TranscriptionJob(kind: kind, state: .waiting)
         jobQueue.append(id)
@@ -52,7 +62,12 @@ extension AppModel {
             return
         }
         let model = whisperModel.repositoryName
-        jobs[id]?.state = .running(job.kind == .notes ? .findingBoard(0) : .loadingModel)
+        let firstStage: TranscriptionStage = switch job.kind {
+        case .notes: .findingBoard(0)
+        case .reels: .cuttingReels(0)
+        case .transcript, .english: .loadingModel
+        }
+        jobs[id]?.state = .running(firstStage)
         let task = Task { @MainActor in
             let progress: @Sendable (TranscriptionStage) -> Void = { [weak self] stage in
                 Task { @MainActor in self?.note(stage, for: id) }
@@ -62,9 +77,17 @@ extension AppModel {
                 jobs[id] = nil
                 reloadLibrary()
                 let title = store.lecture(id)?.title ?? lecture.title
-                if job.kind == .notes {
+                switch job.kind {
+                case .notes:
                     notesReady?(title)
-                } else {
+                    // Reels follow the first notes (SPEC 3.5), unless the class is too short.
+                    if let done = store.lecture(id), done.reels.isEmpty, !done.isVeryShort,
+                       done.transcripts.values.contains(where: { !$0.isEmpty }) {
+                        requestReels(id)
+                    }
+                case .reels:
+                    reelsReady?(title)
+                case .transcript, .english:
                     transcriptReady?(title)
                     // Notes follow a first transcript by themselves (SPEC 4.3).
                     if job.kind == .transcript, store.lecture(id)?.sections.isEmpty == true { requestNotes(id) }
@@ -88,6 +111,13 @@ extension AppModel {
             _ = try await notesService.makeNotes(folder: folder, meta: meta, transcript: transcript, progress: progress)
             return
         }
+        if kind == .reels {
+            guard let reelService, let meta = LectureFolders.meta(in: folder), let transcript = Transcript.read(from: folder) else {
+                throw CocoaError(.fileNoSuchFile)
+            }
+            _ = try await reelService.pickReels(folder: folder, meta: meta, transcript: transcript) { progress(.cuttingReels($0)) }
+            return
+        }
         guard let transcriber else { return }
         var transcript: Transcript
         if kind == .english {
@@ -106,7 +136,7 @@ extension AppModel {
     /// Redraws notes.pdf after the notes or the title were edited. Returns false if it couldn't.
     @discardableResult
     public func redrawNotesPDF(_ id: UUID) -> Bool {
-        guard jobs[id]?.isActive != true, let notesService, let folder = store.lecture(id)?.folder,
+        guard jobs[id]?.isActive != true || jobs[id]?.kind == .reels, let notesService, let folder = store.lecture(id)?.folder,
               let meta = LectureFolders.meta(in: folder), var notes = NotesDocument.read(from: folder) else { return false }
         do {
             let pages = try notesService.writePDF(notes, folder: folder, meta: meta)

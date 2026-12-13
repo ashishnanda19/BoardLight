@@ -14,13 +14,17 @@ public struct RecordingRequest: Sendable {
     public var excludedBundleID: String?
     /// Own windows that should be recorded anyway (the webcam bubble).
     public var includedWindowIDs: [CGWindowID]
+    /// Leave the system pointer out of the picture, to draw a steadier one afterwards.
+    public var hidesPointer: Bool
 
-    public init(sourceID: String, microphoneID: String?, folder: URL, excludedBundleID: String?, includedWindowIDs: [CGWindowID] = []) {
+    public init(sourceID: String, microphoneID: String?, folder: URL, excludedBundleID: String?, includedWindowIDs: [CGWindowID] = [],
+                hidesPointer: Bool = false) {
         self.sourceID = sourceID
         self.microphoneID = microphoneID
         self.folder = folder
         self.excludedBundleID = excludedBundleID
         self.includedWindowIDs = includedWindowIDs
+        self.hidesPointer = hidesPointer
     }
 
     public var movieURL: URL { folder.appending(path: "original.mov") }
@@ -92,7 +96,7 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptur
         configuration.minimumFrameInterval = CMTime(value: 1, timescale: 30)
         configuration.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         configuration.colorSpaceName = CGColorSpace.sRGB
-        configuration.showsCursor = true
+        configuration.showsCursor = !request.hidesPointer
         configuration.queueDepth = 6
 
         let stream = SCStream(filter: filter, configuration: configuration, delegate: self)

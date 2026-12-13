@@ -15,9 +15,11 @@
 		721A52C752B73083F0BC7A55 /* BoardlightCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E11F3D386106F7D85D0BDA7 /* BoardlightCommands.swift */; };
 		770F0DBE3C77DFE1ED76BFA9 /* BoardlightApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81F691274BB4EF6176BC8999 /* BoardlightApp.swift */; };
 		813A99FC2252CAD22CFE53F9 /* UI in Frameworks */ = {isa = PBXBuildFile; productRef = C97AFA6593EADF7377B36FDF /* UI */; };
+		BB028E33B9FBB35F3B63056F /* ReelRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = 3784548B3F9F73C37E1F26F7 /* ReelRenderer */; };
 		D050546EBB1B48998DC3D77B /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96DA82BF3C0E5F9C626E26DB /* Main.swift */; };
 		D926ACED9CCE8FA1B58F1B3E /* Transcription in Frameworks */ = {isa = PBXBuildFile; productRef = 8A3D6FDCBAE8E2B4902A8199 /* Transcription */; };
 		F1DD48D1FFE4B3E56E4B2429 /* RecordingOverlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D627A2E5E109D8E160B19ED /* RecordingOverlayController.swift */; };
+		F59E4E2C940D6B33ED75E7B3 /* ReelPicker in Frameworks */ = {isa = PBXBuildFile; productRef = CE6822F326BE041D4EE77DAD /* ReelPicker */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +45,8 @@
 				7090FEEC5267E769DEC4E8F6 /* Capture in Frameworks */,
 				D926ACED9CCE8FA1B58F1B3E /* Transcription in Frameworks */,
 				1E452EF4C5F84477D09EFE27 /* NotesExport in Frameworks */,
+				F59E4E2C940D6B33ED75E7B3 /* ReelPicker in Frameworks */,
+				BB028E33B9FBB35F3B63056F /* ReelRenderer in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -111,6 +115,8 @@
 				CC9A658E60256D44D46552A1 /* Capture */,
 				8A3D6FDCBAE8E2B4902A8199 /* Transcription */,
 				F4D2BA606ED28F01651DE426 /* NotesExport */,
+				CE6822F326BE041D4EE77DAD /* ReelPicker */,
+				3784548B3F9F73C37E1F26F7 /* ReelRenderer */,
 			);
 			productName = Boardlight;
 			productReference = 19481CCDAAD110F279CBB3B1 /* Boardlight.app */;
@@ -377,6 +383,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		3784548B3F9F73C37E1F26F7 /* ReelRenderer */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ReelRenderer;
+		};
 		591C1F9C6F1EF2CD14F35E57 /* DesignSystem */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DesignSystem;
@@ -392,6 +402,10 @@
 		CC9A658E60256D44D46552A1 /* Capture */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Capture;
+		};
+		CE6822F326BE041D4EE77DAD /* ReelPicker */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ReelPicker;
 		};
 		F4D2BA606ED28F01651DE426 /* NotesExport */ = {
 			isa = XCSwiftPackageProductDependency;

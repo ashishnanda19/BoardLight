@@ -3,6 +3,7 @@ import Combine
 import DesignSystem
 import Library
 import NotesExport
+import ReelPicker
 import SwiftUI
 import Transcription
 import UI
@@ -13,9 +14,14 @@ struct BoardlightApp: App {
     @StateObject private var model: AppModel
 
     init() {
-        // The notes server is only used if its address has been set by hand (server/README.md).
-        let notes = NotesMaker(server: { UserDefaults.standard.string(forKey: "notesServerURL").flatMap(URL.init(string:)) })
-        let model = AppModel(engine: LiveRecordingEngine(), transcriber: WhisperService(), notes: notes)
+        // The server is only used if its address has been set by hand (server/README.md), and
+        // never when "Use basic notes only" is on.
+        let server: @Sendable () -> URL? = {
+            if UserDefaults.standard.bool(forKey: "basicNotesOnly") { return nil }
+            return UserDefaults.standard.string(forKey: "notesServerURL").flatMap(URL.init(string:))
+        }
+        let model = AppModel(engine: LiveRecordingEngine(), transcriber: WhisperService(), notes: NotesMaker(server: server),
+                             reels: ReelMaker(server: server))
         _model = StateObject(wrappedValue: model)
         AppDelegate.sharedModel = model
     }
@@ -161,6 +167,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             model.notesReady = { title in
                 Self.notify("Notes ready", "\(title): open Boardlight to read and export them.")
             }
+            model.reelsReady = { title in
+                Self.notify("Reels ready", "\(title): open Boardlight to watch them.")
+            }
         }
         UNUserNotificationCenter.current().delegate = self
         finishedObserver = NotificationCenter.default.addObserver(forName: .lectureProcessingFinished, object: nil, queue: .main) { note in
@@ -183,12 +192,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    /// Quitting while recording saves the class first.
+    /// Quitting while recording saves the class first; an unfinished export is cleared away.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated {
-            guard let model = Self.sharedModel, model.hasUnsavedRecording else { return .terminateNow }
+            guard let model = Self.sharedModel, model.hasUnfinishedWork else { return .terminateNow }
             Task { @MainActor in
-                await model.saveBeforeQuitting()
+                await model.finishBeforeQuitting()
                 sender.reply(toApplicationShouldTerminate: true)
             }
             return .terminateLater

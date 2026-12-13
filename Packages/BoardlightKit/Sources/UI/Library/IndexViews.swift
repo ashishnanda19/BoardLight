@@ -80,15 +80,20 @@ struct ReelsIndexView: View {
                 SegmentedPills(selection: $filter, options: [.init(.all, title: "All"), .init(.kept, title: "Kept"), .init(.undecided, title: "To review")])
             }
             if items.isEmpty {
-                IndexEmpty(systemImage: "rectangle.portrait.on.rectangle.portrait", title: "No reels here", message: store.root == nil ? "Reels appear here after a class finishes processing." : "Cutting reels from your recordings isn't part of this preview yet.")
+                IndexEmpty(systemImage: "rectangle.portrait.on.rectangle.portrait", title: "No reels here", message: "Reels appear here after a class has its notes.")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 168, maximum: 200), spacing: Space.lg)], alignment: .leading, spacing: Space.lg) {
                         ForEach(items, id: \.reel.id) { item in
                             Button { model.open(item.lecture, tab: .reels) } label: {
                                 VStack(alignment: .leading, spacing: Space.xs) {
-                                    ReelCard(duration: Format.duration(item.reel.duration), captionWords: item.reel.captionWords(item.lecture.script), currentWord: item.reel.highlightedWord, watermark: store.account.hasWatermark, state: item.reel.decision == .kept ? .kept : .undecided) {
-                                        ReelFrame(topic: item.reel.topic, focus: item.reel.cropFocus)
+                                    let recorded = item.lecture.folder != nil
+                                    ReelCard(duration: Format.duration(item.reel.duration), captionWords: recorded ? [] : item.reel.captionWords(item.lecture.script), currentWord: item.reel.highlightedWord, watermark: store.account.hasWatermark, state: item.reel.decision == .kept ? .kept : .undecided) {
+                                        if recorded {
+                                            ReelStill(url: item.reel.picture)
+                                        } else {
+                                            ReelFrame(topic: item.reel.topic, focus: item.reel.cropFocus)
+                                        }
                                     }
                                     Text(item.reel.title).textStyle(.smallSemibold).foregroundStyle(Palette.ink).lineLimit(1)
                                     Text(item.lecture.title).textStyle(.caption).foregroundStyle(Palette.muted).lineLimit(1)

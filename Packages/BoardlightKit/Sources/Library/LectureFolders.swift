@@ -20,6 +20,9 @@ public struct LectureMeta: Codable, Equatable, Sendable {
     public var script: CaptionScript
     public var source: String
     public var inputLogged: Bool
+    /// The system pointer was left out of the video, to be drawn from events.json.
+    /// Missing in classes recorded before this existed: their pointer is part of the picture.
+    public var pointerHidden: Bool?
 
     public init(id: UUID = UUID(), title: String, recordedAt: Date, duration: TimeInterval = 0, state: State = .recording, script: CaptionScript, source: String, inputLogged: Bool = false) {
         self.version = Self.currentVersion
@@ -70,12 +73,21 @@ public enum LectureFolders {
         return try? decoder.decode(LectureMeta.self, from: data)
     }
 
-    /// Keeps a renamed title, a changed caption script and edited notes.
+    /// Keeps a renamed title, a changed caption script, edited notes and reel choices.
     static func save(_ lecture: Lecture) {
         guard let folder = lecture.folder, var meta = meta(in: folder) else { return }
         if !lecture.sections.isEmpty, var notes = NotesDocument.read(from: folder), notes.sections != lecture.sections {
             notes.sections = lecture.sections
             try? notes.write(to: folder)
+        }
+        if !lecture.reels.isEmpty, var document = ReelsDocument.read(from: folder) {
+            let before = document
+            for i in document.clips.indices {
+                guard let reel = lecture.reels.first(where: { $0.id == document.clips[i].id }) else { continue }
+                document.clips[i].title = reel.title
+                document.clips[i].decision = reel.decision
+            }
+            if document != before { try? document.write(to: folder) }
         }
         guard meta.title != lecture.title || meta.script != lecture.script else { return }
         meta.title = lecture.title
@@ -105,8 +117,10 @@ public enum LectureFolders {
             var lecture = Lecture(id: id, title: meta.title, recordedAt: meta.recordedAt, duration: meta.duration,
                                   status: .recorded, topic: .empty, script: meta.script,
                                   folder: folder, sourceName: meta.source, inputLogged: meta.inputLogged)
-            if let transcript = Transcript.read(from: folder) { lecture.apply(transcript) }
+            let transcript = Transcript.read(from: folder)
+            if let transcript { lecture.apply(transcript) }
             if let notes = NotesDocument.read(from: folder) { lecture.apply(notes) }
+            if let reels = ReelsDocument.read(from: folder) { lecture.apply(reels, transcript: transcript) }
             return lecture
         }
         .sorted { $0.recordedAt > $1.recordedAt }

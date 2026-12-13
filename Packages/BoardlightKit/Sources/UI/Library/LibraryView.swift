@@ -132,11 +132,14 @@ struct LibraryView: View {
         case .failed: return [.failed]
         case .recorded:
             switch model.jobs[lecture.id]?.state {
-            case .running(.transcribing(let part)), .running(.findingBoard(let part)):
+            case .running(.transcribing(let part)), .running(.findingBoard(let part)), .running(.cuttingReels(let part)):
                 return [.recorded, .processing(percent: Int(part * 100))]
             default: break
             }
-            if !lecture.sections.isEmpty { return [.recorded, lecture.notesMode == .ai ? .notesReady : .basicNotes] }
+            if !lecture.sections.isEmpty {
+                let notes: StatusChip.Status = lecture.notesMode == .ai ? .notesReady : .basicNotes
+                return lecture.reels.isEmpty ? [.recorded, notes] : [notes, .reels(count: lecture.reels.count)]
+            }
             return lecture.isTranscribed ? [.recorded, .transcript] : [.recorded]
         case .ready:
             var s: [StatusChip.Status] = [lecture.notesMode == .ai ? .notesReady : .basicNotes]
@@ -157,7 +160,7 @@ struct LibraryEmptyState: View {
                 headline: "Record your first class.",
                 highlighted: "first class.",
                 message: model.isLive
-                    ? "Press record and teach the way you always do. When you stop, your class video is saved here with its transcript. Notes and reels aren't part of this preview yet."
+                    ? "Press record and teach the way you always do. When you stop, your class video is saved here, and Boardlight makes its notes and short reels on this Mac."
                     : "Press record and teach the way you always do. When you stop, Boardlight writes your study notes and cuts short reels for you."
             ) {
                 VStack(spacing: Space.sm) {

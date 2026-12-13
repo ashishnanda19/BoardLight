@@ -154,6 +154,7 @@ public enum TranscriptionStage: Equatable, Sendable {
     /// Looking through the video for board snapshots. 0...1.
     case findingBoard(Double)
     case writingNotes
+    case cuttingReels(Double)
 }
 
 /// What the app needs from a speech-to-text engine.

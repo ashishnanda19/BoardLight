@@ -34,6 +34,10 @@ targets:
         product: Transcription
       - package: BoardlightKit
         product: NotesExport
+      - package: BoardlightKit
+        product: ReelPicker
+      - package: BoardlightKit
+        product: ReelRenderer
     info:
       path: App/Info.plist
       properties:

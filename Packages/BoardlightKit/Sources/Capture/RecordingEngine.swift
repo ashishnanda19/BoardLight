@@ -5,10 +5,13 @@ public struct RecordingResult: Sendable {
     public let duration: TimeInterval
     /// False when Input Monitoring wasn't allowed, so there is no pen or pointer log.
     public let loggedInput: Bool
+    /// The system pointer was left out of the video.
+    public let pointerHidden: Bool
 
-    public init(duration: TimeInterval, loggedInput: Bool) {
+    public init(duration: TimeInterval, loggedInput: Bool, pointerHidden: Bool = false) {
         self.duration = duration
         self.loggedInput = loggedInput
+        self.pointerHidden = pointerHidden
     }
 }
 
@@ -41,6 +44,7 @@ public final class LiveRecordingEngine: RecordingEngine {
     private var activity: NSObjectProtocol?
     private var ticks = 0
     private var reportedProblem = false
+    private var pointerHidden = false
 
     public init() {}
 
@@ -70,15 +74,26 @@ public final class LiveRecordingEngine: RecordingEngine {
         recorder.onStreamStopped = { [weak self] reason in
             Task { @MainActor in self?.report("The screen or window you were recording went away. \(reason)") }
         }
-        try await recorder.start(request)
+        // Input is watched first: the pointer may only be left out if it can be drawn back later.
+        let collector = EventCollector(area: .zero)
+        let monitor = InputMonitor { collector.add($0) }
+        let watching = monitor.start()
+        var request = request
+        request.hidesPointer = request.hidesPointer && watching
+        do {
+            try await recorder.start(request)
+        } catch {
+            monitor.stop()
+            throw error
+        }
+        collector.setArea(recorder.area)
+        pointerHidden = request.hidesPointer
         self.recorder = recorder
         self.request = request
         reportedProblem = false
         ticks = 0
 
-        let collector = EventCollector(area: recorder.area)
-        let monitor = InputMonitor { collector.add($0) }
-        if monitor.start() {
+        if watching {
             self.monitor = monitor
             self.collector = collector
         }
@@ -121,7 +136,7 @@ public final class LiveRecordingEngine: RecordingEngine {
                 NSLog("Boardlight: couldn't write the event log: %@", error.localizedDescription)
             }
         }
-        return RecordingResult(duration: finished.duration, loggedInput: logged)
+        return RecordingResult(duration: finished.duration, loggedInput: logged, pointerHidden: pointerHidden)
     }
 
     private func tick() {
