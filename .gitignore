@@ -7,7 +7,8 @@ DerivedData/
 xcuserdata/
 .env
 dist/
-website/downloads/
+website/downloads/*
+!website/downloads/Boardlight.dmg
 **/.impeccable/hook.cache.json
 
 # Private class recordings and reports stay on this Mac

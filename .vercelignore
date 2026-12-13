@@ -1,0 +1,5 @@
+# Vercel hosts only the download page. Without this it finds the Python server in server/
+# and sends every request there.
+/*
+!/website
+!/vercel.json
