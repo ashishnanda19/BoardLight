@@ -84,6 +84,11 @@ final class CameraPathTests: XCTestCase {
         XCTAssertEqual(path.view(at: 7).width, 9.0 / 16 / 1.6, accuracy: 0.001)
     }
 
+    func testAReelWithNoPenDataShowsTheWholePicture() {
+        let path = CameraPath.following(events: [], strokes: [], range: 0...10, aspect: 1.6)
+        XCTAssertEqual(path, .whole)
+    }
+
     func testAWideLineWidensTheReelWindow() {
         let events = stroke(1, 4, from: (0.2, 0.5), to: (0.7, 0.5))
         let path = CameraPath.following(events: events, strokes: strokes(events), range: 0...5, aspect: 1.6)

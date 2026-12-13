@@ -33,7 +33,7 @@ public final class WhisperTranscriber {
     }
 
     public func transcribe(_ url: URL) async throws -> Transcription {
-        let audio = try AudioProcessor.loadAudioAsFloatArray(fromPath: url.path)
+        let audio = try await AudioSamples.load(url)
         let started = Date()
         let words = try await WhisperDecoding.run(whisper, samples: audio, task: .transcribe, language: language) { _ in }
         return Transcription(

@@ -200,7 +200,7 @@ final class AccountFlowTests: XCTestCase {
 
 /// A recorder that is never asked to record.
 @MainActor
-final class IdleEngine: RecordingEngine {
+private final class IdleEngine: RecordingEngine {
     var onUnexpectedStop: ((String) -> Void)?
     var elapsed: TimeInterval = 0
     var level = 0.0

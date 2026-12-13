@@ -4,7 +4,7 @@ import Foundation
 
 /// What part of the recording is shown at each moment, eased from one view to the next.
 /// Times are the recording's. Positions are shares of the picture, from its top left.
-public struct CameraPath: Sendable {
+public struct CameraPath: Equatable, Sendable {
     public struct View: Equatable, Sendable {
         /// Centre.
         public var x: Double
@@ -159,6 +159,8 @@ extension CameraPath {
         let width = min(1, max(upright, min(widest + 0.08, 0.65)))
 
         let inside = events.filter { $0.x != nil && $0.type == .move && range.contains($0.t) }
+        // With no pen or pointer to follow, a narrow window would cut the writing off: show it all.
+        if inside.isEmpty { return .whole }
         let written = inside.filter { event in strokes.contains { event.t >= $0.start && event.t <= $0.end } }
         /// Where the action is just after `time`: the pen if it is writing, else the pointer.
         func action(after time: TimeInterval) -> Double? {

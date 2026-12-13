@@ -35,6 +35,11 @@ final class CutCandidateTests: XCTestCase {
         XCTAssertEqual(marked.map(\.isFiller), [true, true, false, true, true, true, true])
     }
 
+    func testMatlabIsKeptWhenItMeansMeaning() {
+        let marked = CutCandidates.markFillers(words(["ka", "matlab", "hai", "matlab", "ek", "इसका", "मतलब,", "मतलब", "ये"]))
+        XCTAssertEqual(marked.map(\.isFiller), [false, false, false, true, false, false, false, true, false])
+    }
+
     func testOnlyLongSilencesArePauses() {
         let rate = 16_000.0
         func tone(_ seconds: Double) -> [Float] { (0..<Int(seconds * rate)).map { 0.3 * sin(Float($0) * 0.2) } }

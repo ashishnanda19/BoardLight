@@ -87,9 +87,15 @@ public struct BasicNotesProvider: NotesProvider {
         var result: [[TranscriptWord]] = []
         var current: [TranscriptWord] = []
         for word in words {
-            if let last = current.last, word.start - last.end > 0.8 || current.count >= 30 {
+            if let last = current.last, word.start - last.end > 0.8 {
                 result.append(current)
                 current = []
+            } else if current.count >= 30 {
+                // Too long with no full stop: break after a comma, so no point starts mid-phrase.
+                let comma = current.lastIndex { $0.text.hasSuffix(",") }
+                let end = comma.flatMap { $0 >= 7 ? $0 + 1 : nil } ?? current.count
+                result.append(Array(current[..<end]))
+                current.removeFirst(end)
             }
             current.append(word)
             if word.text.last.map({ ".?!।".contains($0) }) == true {

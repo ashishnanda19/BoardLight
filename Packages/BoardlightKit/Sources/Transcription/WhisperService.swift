@@ -4,9 +4,13 @@ import WhisperKit
 
 public enum WhisperServiceError: LocalizedError {
     case noSound
+    case unreadable
 
     public var errorDescription: String? {
-        "This recording has no sound, so there is nothing to transcribe."
+        switch self {
+        case .noSound: "This recording has no sound, so there is nothing to transcribe."
+        case .unreadable: "The sound in this recording couldn't be read."
+        }
     }
 }
 
@@ -30,7 +34,7 @@ public struct WhisperService: TranscriptionService {
     }
 
     public func transcribe(movie: URL, model: String, progress: @escaping @Sendable (TranscriptionStage) -> Void) async throws -> Transcript {
-        let audio = try Self.audio(movie)
+        let audio = try await AudioSamples.load(movie)
         let heard = try await words(audio, model: model, task: .transcribe, language: nil, progress: progress)
         let hinglish = heard.map { Self.retext($0, CaptionScripts.hinglish($0.text)) }
         let hindi = heard.map { Self.retext($0, CaptionScripts.hindi($0.text)) }
@@ -49,7 +53,7 @@ public struct WhisperService: TranscriptionService {
     }
 
     public func translate(movie: URL, progress: @escaping @Sendable (TranscriptionStage) -> Void) async throws -> [TranscriptWord] {
-        let audio = try Self.audio(movie)
+        let audio = try await AudioSamples.load(movie)
         let heard = try await words(audio, model: translationModel, task: .translate, language: "hi", progress: progress)
         return CutCandidates.markFillers(heard)
     }
@@ -60,13 +64,6 @@ public struct WhisperService: TranscriptionService {
         var word = word
         word.text = text
         return word
-    }
-
-    private static func audio(_ movie: URL) throws -> [Float] {
-        guard let samples = try? AudioProcessor.loadAudioAsFloatArray(fromPath: movie.path), !samples.isEmpty else {
-            throw WhisperServiceError.noSound
-        }
-        return samples
     }
 
     private func words(_ audio: [Float], model: String, task: DecodingTask, language: String?,

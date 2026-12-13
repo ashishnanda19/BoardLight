@@ -13,7 +13,7 @@ public enum CutCandidates {
     public static func markFillers(_ words: [TranscriptWord]) -> [TranscriptWord] {
         var result = words
         let keys = words.map { plain($0.text) }
-        for i in result.indices where fillers.contains(keys[i]) {
+        for i in result.indices where fillers.contains(keys[i]) && !meansSomething(keys, at: i) {
             result[i].isFiller = true
         }
         for i in result.indices.dropLast()
@@ -22,6 +22,20 @@ public enum CutCandidates {
             result[i + 1].isFiller = true
         }
         return result
+    }
+
+    private static let beforeMeaning: Set<String> = [
+        "ka", "ke", "ki", "iska", "uska", "iske", "uske", "inka", "unka", "kya", "koi",
+        "का", "के", "की", "इसका", "उसका", "इसके", "उसके", "इनका", "उनका", "क्या", "कोई",
+    ]
+    private static let afterMeaning: Set<String> = [
+        "hai", "hota", "kya", "samajh", "nikalta", "है", "होता", "क्या", "समझ", "निकलता",
+    ]
+
+    /// "Recursion ka matlab hai" is about what a word means: cutting it would break the sentence.
+    private static func meansSomething(_ keys: [String], at i: Int) -> Bool {
+        guard keys[i] == "matlab" || keys[i] == "मतलब" else { return false }
+        return (i > 0 && beforeMeaning.contains(keys[i - 1])) || (i + 1 < keys.count && afterMeaning.contains(keys[i + 1]))
     }
 
     private static func plain(_ word: String) -> String {

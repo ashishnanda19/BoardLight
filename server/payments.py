@@ -54,7 +54,7 @@ def title(sku: str) -> str:
 def setting(name: str) -> str:
     value = env(name)
     if not value:
-        refuse(503, "payments_off", "Payments aren't set up on the server yet.")
+        refuse(503, "payments_off", "Paid plans aren't open yet. The free plan keeps working.")
     return value
 
 
