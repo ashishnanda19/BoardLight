@@ -17,7 +17,7 @@ public final class WhisperTranscriber {
     private let whisper: WhisperKit
     private let language: String?
 
-    /// Downloads the model on first use. `language` is a Whisper code ("hi"), or nil to detect it.
+    /// Downloads the model on first use. `language` is a Whisper code ("hi"), or nil to choose between Hindi and English.
     public init(model: String, language: String?) async throws {
         let base = Self.modelsDirectory
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
@@ -33,18 +33,11 @@ public final class WhisperTranscriber {
     }
 
     public func transcribe(_ url: URL) async throws -> Transcription {
-        let options = DecodingOptions(
-            task: .transcribe,
-            language: language,
-            detectLanguage: language == nil,
-            skipSpecialTokens: true,
-            chunkingStrategy: .vad
-        )
         let audio = try AudioProcessor.loadAudioAsFloatArray(fromPath: url.path)
         let started = Date()
-        let results = try await whisper.transcribe(audioArray: audio, decodeOptions: options)
+        let words = try await WhisperDecoding.run(whisper, samples: audio, task: .transcribe, language: language) { _ in }
         return Transcription(
-            text: results.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines),
+            text: words.map(\.text).joined(separator: " "),
             audioSeconds: Double(audio.count) / Double(WhisperKit.sampleRate),
             processingSeconds: Date().timeIntervalSince(started)
         )

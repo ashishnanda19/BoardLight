@@ -86,3 +86,4 @@ A recorded class gets a transcript on this Mac: word timings, the three caption 
 - **`transcript.json` (version 1)** stores timed words per script and the pauses. Files already written keep their spelling if the conversion rules improve.
 - **Default model: large-v3 turbo** (606 MB download, once), the one that did better in the Milestone 2 smoke test. Accuracy on real classes is still unmeasured.
 - **Fillers and pauses are only marked.** "toh" and "so" are often real words; the list follows the spec and will over-mark.
+- **Found while building: WhisperKit's defaults lose Hindi speech.** Audio is split into pieces of at most 14 seconds (a piece can produce only 224 tokens), one language is chosen for the whole recording (per-piece detection produced Urdu script), and the repetition check is raised from 2.4 to 4.5 (correct Devanagari scores about 2.5). `boardlight-asr` uses the same code.

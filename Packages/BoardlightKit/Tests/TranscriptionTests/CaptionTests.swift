@@ -98,3 +98,27 @@ final class TranscriptTests: XCTestCase {
         XCTAssertEqual(Transcript.read(from: folder), transcript)
     }
 }
+
+final class ChunkingTests: XCTestCase {
+    func testLongAudioIsSplitInTheQuietPartsWithNothingLost() {
+        let rate = 16_000
+        var samples: [Float] = []
+        for _ in 0..<6 {
+            samples += (0..<rate * 11).map { 0.3 * sin(Float($0) * 0.2) }
+            samples += [Float](repeating: 0, count: rate)
+        }
+        let chunks = WhisperDecoding.chunks(samples, sampleRate: rate)
+        XCTAssertEqual(chunks.first?.lowerBound, 0)
+        XCTAssertEqual(chunks.last?.upperBound, samples.count)
+        for (a, b) in zip(chunks, chunks.dropFirst()) {
+            XCTAssertEqual(a.upperBound, b.lowerBound)
+            XCTAssertEqual(samples[b.lowerBound], 0, "cut inside a silence")
+        }
+        XCTAssertTrue(chunks.allSatisfy { Double($0.count) / Double(rate) <= WhisperDecoding.longestChunk })
+    }
+
+    func testShortAudioIsOneChunk() {
+        XCTAssertEqual(WhisperDecoding.chunks([Float](repeating: 0, count: 16_000), sampleRate: 16_000), [0..<16_000])
+        XCTAssertTrue(WhisperDecoding.chunks([], sampleRate: 16_000).isEmpty)
+    }
+}

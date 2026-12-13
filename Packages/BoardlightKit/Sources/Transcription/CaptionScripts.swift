@@ -70,6 +70,9 @@ public enum CaptionScripts {
         "अपने": "apne", "अपना": "apna", "इसमें": "ismein", "उसमें": "usmein", "इसे": "ise",
         "उसे": "use", "इसका": "iska", "उसका": "uska", "यानी": "yaani", "सकते": "sakte",
         "सकता": "sakta", "सकती": "sakti", "चलो": "chalo", "बिना": "bina", "कभी": "kabhi",
+        "पहले": "pehle", "सिर्फ": "sirf", "सिर्फ़": "sirf", "काफी": "kaafi", "काफ़ी": "kaafi",
+        "चीज": "cheez", "चीज़": "cheez", "चीजों": "cheezon", "चीज़ों": "cheezon",
+        "फायदा": "fayda", "फ़ायदा": "fayda", "जरूर": "zaroor", "ज़रूर": "zaroor",
     ])
 
     /// English words a teacher says mid-Hindi that Whisper tends to write in Devanagari.
@@ -98,5 +101,7 @@ public enum CaptionScripts {
         "इलेक्ट्रॉन": "electron", "बॉन्ड": "bond", "एग्जांपल": "example", "एग्ज़ाम्पल": "example",
         "कॉन्सेप्ट": "concept", "टॉपिक": "topic", "क्वेश्चन": "question", "आंसर": "answer",
         "प्रॉब्लम": "problem", "सॉल्यूशन": "solution", "स्टेप": "step", "वैल्यू": "value",
+        "स्ट्रक्चर": "structure", "बबल": "bubble", "मर्ज": "merge", "डाउट": "doubt",
+        "एलेमेंट": "element", "टॉपिक्स": "topics",
     ])
 }

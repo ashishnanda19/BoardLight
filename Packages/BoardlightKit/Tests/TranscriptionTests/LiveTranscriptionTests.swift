@@ -47,4 +47,35 @@ final class LiveTranscriptionTests: XCTestCase {
         print("LIVE english \(String(format: "%.1f", -started.timeIntervalSinceNow)) s:", english.map(\.text).joined(separator: " "))
         XCTAssertFalse(english.isEmpty)
     }
+
+    /// Needs a long clip (a few minutes): cancels once decoding is under way.
+    func testCancellingStopsDecoding() async throws {
+        guard let path = ProcessInfo.processInfo.environment["BOARDLIGHT_LIVE_LONG"] else {
+            throw XCTSkip("set BOARDLIGHT_LIVE_LONG to a long audio file to run")
+        }
+        let url = URL(fileURLWithPath: path)
+        let service = WhisperService()
+        let model = "openai_whisper-large-v3-v20240930_626MB"
+        var started = Date()
+        let transcript = try await service.transcribe(movie: url, model: model) { _ in }
+        let full = -started.timeIntervalSinceNow
+        print("LIVE long: \(String(format: "%.1f", full)) s for \(transcript.words(.hinglish)?.count ?? 0) words, \(transcript.pauses.count) pauses")
+
+        started = Date()
+        let (stages, decoding) = AsyncStream<Void>.makeStream()
+        let task = Task {
+            try await service.transcribe(movie: url, model: model) { stage in
+                if case .transcribing = stage { decoding.yield() }
+            }
+        }
+        for await _ in stages { break }
+        try await Task.sleep(for: .seconds(1))
+        let cancelledAt = Date()
+        task.cancel()
+        do {
+            _ = try await task.value
+            XCTFail("a cancelled transcription must not return a transcript")
+        } catch is CancellationError {}
+        print("LIVE cancel: stopped \(String(format: "%.1f", -cancelledAt.timeIntervalSinceNow)) s after asking")
+    }
 }

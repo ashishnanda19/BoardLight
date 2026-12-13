@@ -87,39 +87,10 @@ public struct WhisperService: TranscriptionService {
             verbose: false, logLevel: .error, load: true, download: false))
         try Task.checkCancellation()
 
-        let options = DecodingOptions(
-            task: task, language: language, detectLanguage: language == nil,
-            skipSpecialTokens: true, wordTimestamps: true, chunkingStrategy: .vad)
         progress(.transcribing(0))
-        let ticker = Task {
-            while !Task.isCancelled {
-                progress(.transcribing(whisper.progress.fractionCompleted))
-                try? await Task.sleep(for: .milliseconds(500))
-            }
+        return try await WhisperDecoding.run(whisper, samples: audio, task: task, language: language) {
+            progress(.transcribing($0))
         }
-        defer { ticker.cancel() }
-        let cancelled = CancelFlag()
-        let results = try await withTaskCancellationHandler {
-            try await whisper.transcribe(audioArray: audio, decodeOptions: options) { _ in
-                cancelled.isSet ? false : nil
-            }
-        } onCancel: {
-            cancelled.set()
-        }
-        try Task.checkCancellation()
-
-        return results.flatMap(\.segments).flatMap { $0.words ?? [] }.compactMap { word in
-            let text = word.word.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty else { return nil }
-            return TranscriptWord(text: text, start: Double(word.start), end: Double(max(word.end, word.start)))
-        }
-        .sorted { $0.start < $1.start }
+        .map { TranscriptWord(text: $0.text, start: $0.start, end: $0.end) }
     }
-}
-
-private final class CancelFlag: @unchecked Sendable {
-    private let lock = NSLock()
-    private var value = false
-    var isSet: Bool { lock.withLock { value } }
-    func set() { lock.withLock { value = true } }
 }
