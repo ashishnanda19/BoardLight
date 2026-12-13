@@ -546,24 +546,27 @@ private struct NameGroup: View {
     }
 }
 
-/// Shown until somebody signs in, here and in the main window.
+/// The Settings window's way in; the main window has its own screen.
 struct SignInPanel: View {
     @EnvironmentObject var model: AppModel
-    @State private var name = ""
-    @State private var email = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: Space.md) {
-                Text(model.hasSession ? "Can't reach the server" : "Sign in to Boardlight").textStyle(.h2).foregroundStyle(Palette.ink)
-                Text(explanation).textStyle(.body).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 if model.hasSession {
+                    Text("Can't reach the server").textStyle(.h2).foregroundStyle(Palette.ink)
+                    Text("You're signed in. Your plan and AI notes return when the server answers.")
+                        .textStyle(.body).foregroundStyle(Palette.muted)
                     HStack(spacing: Space.sm) {
                         PrimaryButton("Try again") { Task { await model.refreshAccount() } }
                         SecondaryButton("Sign out") { Task { await model.signOut() } }
                     }
                 } else if model.hasServer {
-                    signInControls
+                    SignInForm(compact: true).frame(maxWidth: 400)
+                } else {
+                    Text("Sign in to Boardlight").textStyle(.h2).foregroundStyle(Palette.ink)
+                    Text("Sign-in isn't available yet: there is no Boardlight server. Recording, captions, reels and basic notes all work without it.")
+                        .textStyle(.body).foregroundStyle(Palette.muted)
                 }
             }
             .padding(Space.lg)
@@ -573,53 +576,6 @@ struct SignInPanel: View {
             .padding(.bottom, Space.lg)
             PrivacyNote(text: "Your email is used to keep your plan and credits. For AI notes, only the transcript text of a lecture is sent, never your video or audio.")
         }
-    }
-
-    private var explanation: String {
-        if model.hasSession { return "You're signed in. Your plan and AI notes return when the server answers." }
-        guard model.hasServer else {
-            return "Sign-in isn't available yet: there is no Boardlight server. Recording, captions, reels and basic notes all work without it."
-        }
-        return "Your name goes on the classes you record, so each creator's work is easy to tell apart. 3 AI lectures a month are free."
-    }
-
-    @ViewBuilder private var signInControls: some View {
-        TextField("", text: $name, prompt: Text(verbatim: "Your name"))
-            .textFieldStyle(.ink)
-            .frame(maxWidth: 300)
-            .accessibilityLabel("Your name")
-        HStack(spacing: Space.sm) {
-            TextField("", text: $email, prompt: Text(verbatim: "you@example.com"))
-                .textFieldStyle(.ink)
-                .frame(maxWidth: 300)
-                .onSubmit(send)
-                .accessibilityLabel("Email address")
-            PrimaryButton("Email me a link", action: send)
-                .disabled(email.isEmpty || model.signIn == .working)
-        }
-        switch model.signIn {
-        case .idle:
-            EmptyView()
-        case .working:
-            ProgressView().controlSize(.small)
-        case .sent(let address):
-            Text("Check \(address). Open the link on this Mac within 15 minutes.")
-                .textStyle(.bodySemibold).foregroundStyle(Palette.ink)
-        case .chooseMac(let token, let macs):
-            Text("You're already signed in on 2 Macs. Sign one out to use this one:")
-                .textStyle(.bodySemibold).foregroundStyle(Palette.ink)
-            ForEach(macs) { mac in
-                SecondaryButton("Sign out \(mac.name)", size: .small) {
-                    Task { await model.finishSignIn(token: token, replacing: mac.id) }
-                }
-            }
-        case .failed(let message):
-            Text(message).textStyle(.small).foregroundStyle(Palette.danger)
-        }
-    }
-
-    private func send() {
-        Task { await model.sendSignInLink(to: email, name: name) }
     }
 }
 

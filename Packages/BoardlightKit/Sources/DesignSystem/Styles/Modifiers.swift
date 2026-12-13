@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// Smooth corners, except on pills: a continuous pill draws a stray tick at each end.
+private func cornerStyle(_ radius: CGFloat) -> RoundedCornerStyle {
+    radius >= Radius.pill ? .circular : .continuous
+}
+
 // MARK: - Hard shadow (the signature look)
 
 /// A solid ink shadow offset 4 pt right and down, no blur. When `interactive`, hovering lifts the
@@ -24,7 +29,7 @@ struct HardShadowModifier: ViewModifier {
             // Offset does not change layout, so the shadow (drawn in the layout frame) stays put.
             .offset(x: reduceMotion ? 0 : -lift, y: reduceMotion ? 0 : -lift)
             .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius, style: cornerStyle(cornerRadius))
                     .fill(Palette.ink)
                     .offset(x: HardShadow.offset, y: HardShadow.offset)
                     .opacity(isEnabled ? 1 : 0.35)
@@ -42,14 +47,14 @@ public extension View {
 
     /// Fill + 2 pt ink border in a rounded shape.
     func inkBordered(fill: Color = Palette.surface, cornerRadius: CGFloat = Radius.card, lineWidth: CGFloat = Stroke.border, stroke: Color = Palette.ink) -> some View {
-        background(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(fill))
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).strokeBorder(stroke, lineWidth: lineWidth))
+        background(RoundedRectangle(cornerRadius: cornerRadius, style: cornerStyle(cornerRadius)).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: cornerStyle(cornerRadius)).strokeBorder(stroke, lineWidth: lineWidth))
     }
 
     /// A visible focus ring for custom controls (keyboard navigation).
     func focusRing(_ isFocused: Bool, cornerRadius: CGFloat) -> some View {
         overlay(
-            RoundedRectangle(cornerRadius: cornerRadius + 4, style: .continuous)
+            RoundedRectangle(cornerRadius: cornerRadius + 4, style: cornerStyle(cornerRadius))
                 .strokeBorder(Palette.accent, lineWidth: 2)
                 .padding(-5)
                 .opacity(isFocused ? 1 : 0)

@@ -3,8 +3,8 @@ window.BOARDLIGHT_RELEASE = {
   version: "0.2.0",
   channel: "preview",
   file: "downloads/Boardlight.dmg",
-  bytes: 4541266,
-  sha256: "12f8c5e86f5b56375f1b7111d9772d8ecc653cd8380f68abf76864cc1323a7f3",
+  bytes: 4602638,
+  sha256: "48105ef9c2a20055234b45b54d5681e600f353c7a6a3f7aacf6708a4de321d5f",
   date: "2026-12-13",
   minimumMacOS: "14.0"
 };

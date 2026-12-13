@@ -253,6 +253,9 @@ public final class AppModel: ObservableObject {
         if isLive { defaults.set(value, forKey: key) }
     }
 
+    /// The introduction before the sign-in screen has been seen since the app started.
+    @Published var introShown = false
+
     public var visibleLectures: [Lecture] { showsEmptyLibrary ? [] : store.lectures }
 
     // MARK: Recording flow

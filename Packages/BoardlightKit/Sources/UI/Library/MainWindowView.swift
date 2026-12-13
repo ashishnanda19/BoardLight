@@ -16,7 +16,7 @@ public struct MainWindowView: View {
         Group {
             // A recording under way keeps its controls, whatever happens to the session.
             if model.requiresSignIn && model.phase == .idle {
-                SignInScreen()
+                SignInGate()
             } else {
                 HStack(spacing: 0) {
                     Sidebar(store: store)
@@ -85,22 +85,6 @@ public struct MainWindowView: View {
             SettingsView(store: store, embedded: true)
         case .plans:
             PlansView(store: store)
-        }
-    }
-}
-
-/// All the main window shows until somebody signs in.
-private struct SignInScreen: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.lg) {
-                Wordmark(size: 24)
-                SignInPanel()
-            }
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, Space.xl)
-            .padding(.top, 96)
         }
     }
 }
