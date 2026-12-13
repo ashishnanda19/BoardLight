@@ -130,7 +130,11 @@ struct LibraryView: View {
         switch lecture.status {
         case .processing(_, let p, _): return [.processing(percent: Int(p * 100))]
         case .failed: return [.failed]
-        case .recorded: return [.recorded]
+        case .recorded:
+            if case .running(.transcribing(let part)) = model.jobs[lecture.id]?.state {
+                return [.recorded, .processing(percent: Int(part * 100))]
+            }
+            return lecture.isTranscribed ? [.recorded, .transcript] : [.recorded]
         case .ready:
             var s: [StatusChip.Status] = [lecture.notesMode == .ai ? .notesReady : .basicNotes]
             if !lecture.reels.isEmpty { s.append(.reels(count: lecture.reels.count)) } else { s.append(.videoReady) }
@@ -150,7 +154,7 @@ struct LibraryEmptyState: View {
                 headline: "Record your first class.",
                 highlighted: "first class.",
                 message: model.isLive
-                    ? "Press record and teach the way you always do. When you stop, your class video is saved here. Notes and reels aren't part of this preview yet."
+                    ? "Press record and teach the way you always do. When you stop, your class video is saved here with its transcript. Notes and reels aren't part of this preview yet."
                     : "Press record and teach the way you always do. When you stop, Boardlight writes your study notes and cuts short reels for you."
             ) {
                 VStack(spacing: Space.sm) {

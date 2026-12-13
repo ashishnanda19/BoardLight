@@ -187,9 +187,9 @@ extension LectureStore {
                 sections: recursionSections,
                 reels: recursionReels,
                 transcripts: [
-                    .hinglish: Transcript.parse(recursionHinglish, starts: [0, 412, 960, 1450]),
-                    .hindi: Transcript.parse(recursionHindi, starts: [0, 412, 960, 1450]),
-                    .english: Transcript.parse(recursionEnglish, starts: [0, 412, 960, 1450]),
+                    .hinglish: SampleTranscript.parse(recursionHinglish, starts: [0, 412, 960, 1450]),
+                    .hindi: SampleTranscript.parse(recursionHindi, starts: [0, 412, 960, 1450]),
+                    .english: SampleTranscript.parse(recursionEnglish, starts: [0, 412, 960, 1450]),
                 ],
                 fillerSavings: 3 * 60 + 40,
                 notesPageCount: 6
@@ -200,7 +200,7 @@ extension LectureStore {
                 duration: 52 * 60 + 40,
                 status: .processing(step: .findingBoard, progress: 0.42, minutesLeft: 6),
                 topic: .physics,
-                transcripts: [.hinglish: Transcript.parse(physicsHinglish, starts: [0, 380])]
+                transcripts: [.hinglish: SampleTranscript.parse(physicsHinglish, starts: [0, 380])]
             ),
             Lecture(
                 title: "SQL joins in 20 minutes",
@@ -210,7 +210,7 @@ extension LectureStore {
                 topic: .sql,
                 sections: sqlSections,
                 reels: sqlReels,
-                transcripts: [.hinglish: Transcript.parse(sqlHinglish, starts: [0, 300])],
+                transcripts: [.hinglish: SampleTranscript.parse(sqlHinglish, starts: [0, 300])],
                 fillerSavings: 1 * 60 + 52,
                 notesPageCount: 3
             ),
@@ -223,7 +223,7 @@ extension LectureStore {
                 notesMode: .basic,
                 sections: trigSections,
                 reels: trigReels,
-                transcripts: [.hinglish: Transcript.parse(trigHinglish, starts: [0, 420])],
+                transcripts: [.hinglish: SampleTranscript.parse(trigHinglish, starts: [0, 420])],
                 fillerSavings: 2 * 60 + 58,
                 notesPageCount: 4
             ),
@@ -234,7 +234,7 @@ extension LectureStore {
                 status: .failed(step: .cuttingReels, reason: .renderFailed),
                 topic: .complexity,
                 sections: [],
-                transcripts: [.hinglish: Transcript.parse(bigOHinglish, starts: [0, 260])]
+                transcripts: [.hinglish: SampleTranscript.parse(bigOHinglish, starts: [0, 260])]
             ),
             Lecture(
                 title: "Chemical bonding: one quick doubt",
@@ -249,7 +249,7 @@ extension LectureStore {
                         "The H–O–H angle is about 104.5°, not 180°.",
                     ], start: 0, end: 52, topic: .chemistry),
                 ],
-                transcripts: [.hinglish: Transcript.parse("Achha toh _haan_ yeh doubt tha ki water bent kyun hai. Do lone pairs hain oxygen pe, wahi bonds ko push karte hain. Angle 104.5 degree aata hai.", starts: [0])],
+                transcripts: [.hinglish: SampleTranscript.parse("Achha toh _haan_ yeh doubt tha ki water bent kyun hai. Do lone pairs hain oxygen pe, wahi bonds ko push karte hain. Angle 104.5 degree aata hai.", starts: [0])],
                 notesPageCount: 1
             ),
         ]
@@ -430,7 +430,7 @@ extension LectureStore {
 // MARK: - Transcript parsing for mock data
 
 /// Turns marked-up text into transcript tokens: `_word_` is a filler, `[2.4]` is a 2.4 s pause.
-public enum Transcript {
+public enum SampleTranscript {
     public static let secondsPerWord: TimeInterval = 0.38
 
     public static func parse(_ paragraphs: [String], starts: [TimeInterval]) -> [TranscriptParagraph] {

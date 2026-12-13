@@ -67,3 +67,22 @@ Recording is real: a chosen display or window plus the microphone go into one vi
 - **Webcam** is a small round window on screen that gets recorded with the display. It is not added when recording a single window.
 - **Signing (needs you).** This Mac has no code-signing certificate, so builds are signed ad hoc and macOS forgets Screen Recording and Input Monitoring permission after every rebuild. Signing in to Xcode with an Apple ID gives a free "Apple Development" certificate that fixes it. Until then, expect to grant permissions again after each new build.
 - **Bundle identifier** `app.boardlight.mac` is still a placeholder. Permissions are now tied to it; it should be final before anyone else installs the app.
+
+## Milestone 4: Real transcription
+
+### Goal
+A recorded class gets a transcript on this Mac: word timings, the three caption scripts, filler words and long pauses marked, shown beside the video and exportable as `.srt`. Nothing is cut from the video yet (Milestone 6).
+
+### Steps
+1. `Library`: the `transcript.json` format, paragraphs for the panel, `.srt` writing, and the `TranscriptionService` protocol the app talks to.
+2. `Transcription`: script conversion (Roman Hinglish, Devanagari, technical words in Latin letters), filler and pause detection, and a WhisperKit service with model download, progress and cancel.
+3. App: transcription queue (starts after recording if the model is already downloaded), transcript panel with click-to-seek, script toggle, `.srt` export, honest model settings.
+4. Tests: unit tests for conversion, fillers, pauses, `.srt` and the queue with a fake service; an end-to-end run on synthetic speech with the real models.
+
+### Decisions that would be expensive to change later (please check)
+- **Roman Hinglish is made by converting Whisper's Devanagari on this Mac** (spelling rules plus a word list), not by a Hinglish-tuned model. No extra download or model conversion. Spelling will be imperfect for words outside the list. A tuned model can replace it later behind the same interface.
+- **Technical words** that Whisper writes in Devanagari are turned back into English using a word list. Words not on the list stay as Whisper wrote them.
+- **English captions are a translation** made by Whisper on this Mac, only when you pick English, with word times that are approximate.
+- **`transcript.json` (version 1)** stores timed words per script and the pauses. Files already written keep their spelling if the conversion rules improve.
+- **Default model: large-v3 turbo** (606 MB download, once), the one that did better in the Milestone 2 smoke test. Accuracy on real classes is still unmeasured.
+- **Fillers and pauses are only marked.** "toh" and "so" are often real words; the list follows the spec and will over-mark.

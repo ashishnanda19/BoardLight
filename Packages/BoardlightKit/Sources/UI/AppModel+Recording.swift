@@ -22,6 +22,7 @@ extension AppModel {
            let shortcut = try? JSONDecoder().decode(RecordShortcut.self, from: data) { recordShortcut = shortcut }
         selectedSourceID = defaults.string(forKey: "sourceID")
         selectedMicID = defaults.string(forKey: "microphoneID")
+        if let choice = defaults.string(forKey: "whisperModel").flatMap(WhisperModel.init) { whisperModel = choice }
 
         engine?.onUnexpectedStop = { [weak self] reason in
             self?.recordingStoppedByItself(reason)
@@ -186,6 +187,7 @@ extension AppModel {
         } catch {
             try? FileManager.default.removeItem(at: folder)
             phase = .idle
+            startNextJob()
             fail("Recording didn't start", error.localizedDescription)
             return
         }
@@ -233,10 +235,15 @@ extension AppModel {
         if showsSampleData { showsSampleData = false } else { reloadLibrary() }
         sidebar = .library
         openLectureID = nil
-        if saved && !lastRecordingFailed {
-            openLectureID = store.lectures.first { $0.folder?.lastPathComponent == folder.lastPathComponent }?.id
-        }
+        let lecture = store.lectures.first { $0.folder?.lastPathComponent == folder.lastPathComponent }
+        if saved && !lastRecordingFailed { openLectureID = lecture?.id }
         phase = .idle
+        // Start on the transcript straight away, unless that would mean a surprise download.
+        if saved, let lecture, let transcriber, transcriber.isDownloaded(model: whisperModel.repositoryName) {
+            requestTranscript(lecture.id)
+        } else {
+            startNextJob()
+        }
     }
 
     func recordingStoppedByItself(_ reason: String) {

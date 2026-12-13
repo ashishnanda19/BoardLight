@@ -3,6 +3,7 @@ import Combine
 import DesignSystem
 import Library
 import SwiftUI
+import Transcription
 import UI
 import UserNotifications
 
@@ -11,7 +12,7 @@ struct BoardlightApp: App {
     @StateObject private var model: AppModel
 
     init() {
-        let model = AppModel(engine: LiveRecordingEngine())
+        let model = AppModel(engine: LiveRecordingEngine(), transcriber: WhisperService())
         _model = StateObject(wrappedValue: model)
         AppDelegate.sharedModel = model
     }
@@ -154,6 +155,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             guard let model = Self.sharedModel else { return }
             overlays = RecordingOverlayController(model: model)
             registerHotKey(for: model)
+            model.transcriptReady = { title in
+                Self.notify("Transcript ready", "\(title): open Boardlight to read it and export captions.")
+            }
         }
         UNUserNotificationCenter.current().delegate = self
         finishedObserver = NotificationCenter.default.addObserver(forName: .lectureProcessingFinished, object: nil, queue: .main) { note in
@@ -203,12 +207,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     /// "Processing continues in the background with a system notification when it finishes."
     static func notifyFinished(title: String) {
+        notify("Notes and reels are ready", "\(title): your notes PDF and reels are waiting in Boardlight.")
+    }
+
+    static func notify(_ heading: String, _ body: String) {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
             let content = UNMutableNotificationContent()
-            content.title = "Notes and reels are ready"
-            content.body = "\(title): your notes PDF and reels are waiting in Boardlight."
+            content.title = heading
+            content.body = body
             content.sound = .default
             center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
         }

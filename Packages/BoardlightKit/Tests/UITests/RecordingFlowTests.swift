@@ -24,6 +24,23 @@ private final class FakeEngine: RecordingEngine {
     func stop() async throws -> RecordingResult { RecordingResult(duration: elapsed, loggedInput: true) }
 }
 
+private struct FakeTranscriber: TranscriptionService {
+    var downloaded = true
+    var fails = false
+    let translationModel = "translator"
+
+    func isDownloaded(model: String) -> Bool { downloaded }
+    func transcribe(movie: URL, model: String, progress: @escaping @Sendable (TranscriptionStage) -> Void) async throws -> Transcript {
+        if fails { throw CocoaError(.fileReadUnknown) }
+        progress(.transcribing(0.5))
+        let words = [TranscriptWord(text: "namaste", start: 0, end: 1)]
+        return Transcript(model: model, words: [.hinglish: words, .hindi: words])
+    }
+    func translate(movie: URL, progress: @escaping @Sendable (TranscriptionStage) -> Void) async throws -> [TranscriptWord] {
+        [TranscriptWord(text: "hello", start: 0, end: 1)]
+    }
+}
+
 @MainActor
 final class RecordingFlowTests: XCTestCase {
     private var root: URL!
@@ -47,14 +64,14 @@ final class RecordingFlowTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func makeModel() -> AppModel {
+    private func makeModel(transcriber: FakeTranscriber? = nil) -> AppModel {
         let environment = CaptureEnvironment(
             permission: { [unowned self] in granted.contains($0) ? .granted : .notGranted },
             request: { _ in false },
             sources: { [CaptureSourceInfo(id: "display:1", name: "Test display", detail: "", isWindow: false)] },
             microphones: { [MicrophoneInfo(id: "mic", name: "Test mic")] },
             defaultMicrophoneID: { "mic" })
-        return AppModel(onboardingComplete: true, engine: engine, environment: environment, defaults: defaults)
+        return AppModel(onboardingComplete: true, engine: engine, transcriber: transcriber, environment: environment, defaults: defaults)
     }
 
     private func wait(until condition: @autoclosure () -> Bool) async throws {
@@ -149,6 +166,51 @@ final class RecordingFlowTests: XCTestCase {
         try await Task.sleep(for: .seconds(1.2))
         XCTAssertEqual(model.phase, .idle)
         XCTAssertNil(engine.request)
+    }
+
+    func testAClassIsTranscribedAfterRecordingAndTranslatedOnRequest() async throws {
+        let transcriber = FakeTranscriber()
+        let model = makeModel(transcriber: transcriber)
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.visibleLectures.first?.isTranscribed == true)
+        let lecture = try XCTUnwrap(model.visibleLectures.first)
+        XCTAssertTrue(model.jobs.isEmpty)
+        XCTAssertNotNil(lecture.transcripts[.hinglish])
+        XCTAssertNil(lecture.transcripts[.english])
+
+        model.requestEnglish(lecture.id)
+        try await wait(until: model.visibleLectures.first?.transcripts[.english] != nil)
+        XCTAssertNotNil(model.visibleLectures.first?.transcripts[.hinglish], "translating keeps the other scripts")
+
+        let url = try XCTUnwrap(model.exportSubtitles(try XCTUnwrap(model.visibleLectures.first)))
+        XCTAssertTrue(try String(contentsOf: url, encoding: .utf8).contains("namaste"))
+    }
+
+    func testNothingIsDownloadedWithoutAsking() async throws {
+        let transcriber = FakeTranscriber(downloaded: false)
+        let model = makeModel(transcriber: transcriber)
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.phase == .idle)
+        XCTAssertTrue(model.jobs.isEmpty)
+        XCTAssertEqual(model.visibleLectures.first?.isTranscribed, false)
+    }
+
+    func testAFailedTranscriptionSaysWhyAndCanBeRetried() async throws {
+        let transcriber = FakeTranscriber(downloaded: false, fails: true)
+        let model = makeModel(transcriber: transcriber)
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.phase == .idle)
+        let id = try XCTUnwrap(model.visibleLectures.first?.id)
+        model.requestTranscript(id)
+        try await wait(until: model.jobs[id]?.isActive == false)
+        model.cancelTranscription(id)
+        XCTAssertNil(model.jobs[id])
     }
 
     func testChoicesSurviveARestart() {

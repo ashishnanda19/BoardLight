@@ -182,6 +182,18 @@ public struct Lecture: Identifiable, Hashable, Sendable {
 
     public var movieURL: URL? { folder?.appending(path: "original.mov") }
 
+    /// True once a transcript has been made, even if nobody spoke.
+    public var isTranscribed = false
+
+    public mutating func apply(_ transcript: Transcript) {
+        transcripts = [:]
+        for script in CaptionScript.allCases {
+            if transcript.words(script) != nil { transcripts[script] = transcript.paragraphs(script) }
+        }
+        fillerSavings = transcript.cutSavings
+        isTranscribed = true
+    }
+
     public init(id: UUID = UUID(), title: String, recordedAt: Date, duration: TimeInterval, status: LectureStatus, topic: BoardTopic, notesMode: NotesMode = .ai, script: CaptionScript = .hinglish, sections: [NotesSection] = [], reels: [Reel] = [], transcripts: [CaptionScript: [TranscriptParagraph]] = [:], fillerSavings: TimeInterval = 0, noWritingDetected: Bool = false, notesPageCount: Int = 0, folder: URL? = nil, sourceName: String? = nil, inputLogged: Bool = false) {
         self.id = id
         self.title = title

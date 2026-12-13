@@ -98,9 +98,11 @@ public enum LectureFolders {
             }
             // A copied folder has the same id as the original.
             let id = seen.insert(meta.id).inserted ? meta.id : UUID()
-            return Lecture(id: id, title: meta.title, recordedAt: meta.recordedAt, duration: meta.duration,
-                           status: .recorded, topic: .empty, script: meta.script,
-                           folder: folder, sourceName: meta.source, inputLogged: meta.inputLogged)
+            var lecture = Lecture(id: id, title: meta.title, recordedAt: meta.recordedAt, duration: meta.duration,
+                                  status: .recorded, topic: .empty, script: meta.script,
+                                  folder: folder, sourceName: meta.source, inputLogged: meta.inputLogged)
+            if let transcript = Transcript.read(from: folder) { lecture.apply(transcript) }
+            return lecture
         }
         .sorted { $0.recordedAt > $1.recordedAt }
     }

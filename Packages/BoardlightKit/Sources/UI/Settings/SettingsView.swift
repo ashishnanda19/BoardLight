@@ -270,18 +270,23 @@ private struct CreditUseRow: View {
 
 struct TranscriptionSettings: View {
     @EnvironmentObject var model: AppModel
+
+    /// Screenshots and previews have no transcriber; show both as ready.
+    private func installed(_ choice: WhisperModel) -> Bool {
+        model.transcriber?.isDownloaded(model: choice.repositoryName) ?? true
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Whisper model").textStyle(.h3).foregroundStyle(Palette.ink).padding(.bottom, Space.xxs)
             Text("Transcription runs on your Mac. Bigger models understand Hinglish better but take longer.")
                 .textStyle(.small).foregroundStyle(Palette.muted).padding(.bottom, Space.md)
             HStack(alignment: .top, spacing: Space.md) {
-                ModelCard(model: .small, title: "Small", size: "466 MB", speed: "About 5 min per hour of class", accuracy: "Good for clear audio", selected: model.whisperModel == .small, installed: true) { model.whisperModel = .small }
-                ModelCard(model: .medium, title: "Medium", size: "1.5 GB", speed: "About 9 min per hour of class", accuracy: "Best balance for Hinglish", selected: model.whisperModel == .medium, installed: true, recommended: true) { model.whisperModel = .medium }
-                ModelCard(model: .largeV3, title: "Large v3", size: "3.1 GB", speed: "About 14 min per hour of class", accuracy: "Most accurate, slowest", selected: model.whisperModel == .largeV3, installed: false) { model.whisperModel = .largeV3 }
+                ModelCard(model: .small, title: "Small", size: "480 MB", speed: "Faster", accuracy: "Weak on Hindi in our test clips", selected: model.whisperModel == .small, installed: installed(.small)) { model.whisperModel = .small }
+                ModelCard(model: .largeV3, title: "Large v3 turbo", size: "610 MB", speed: "Slower", accuracy: "Better with Hinglish", selected: model.whisperModel == .largeV3, installed: installed(.largeV3), recommended: true) { model.whisperModel = .largeV3 }
             }
             .padding(.bottom, Space.lg)
-            PrivacyNote(text: "Your audio never leaves this Mac. Models are downloaded once and work offline.")
+            PrivacyNote(text: "Your audio never leaves this Mac. Models are downloaded once and work offline. English captions always use the Small model.")
         }
     }
 }

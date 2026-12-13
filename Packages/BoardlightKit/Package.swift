@@ -37,10 +37,10 @@ let package = Package(
         .testTarget(name: "CaptureTests", dependencies: ["Capture", "EventLog"]),
         .target(
             name: "Transcription",
-            dependencies: [.product(name: "WhisperKit", package: "WhisperKit")]
+            dependencies: ["Library", .product(name: "WhisperKit", package: "WhisperKit")]
         ),
         .executableTarget(name: "boardlight-asr", dependencies: ["Transcription"]),
-        .testTarget(name: "TranscriptionTests", dependencies: ["Transcription"]),
+        .testTarget(name: "TranscriptionTests", dependencies: ["Transcription", "Library"]),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
         .testTarget(name: "LibraryTests", dependencies: ["Library"]),
     ]

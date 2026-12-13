@@ -50,13 +50,13 @@ final class MockDataTests: XCTestCase {
     }
 
     func testTranscriptMarksFillersAndPauses() {
-        let p = Transcript.parse("Okay toh _umm_ aaj [2.4] recursion", starts: [10])
+        let p = SampleTranscript.parse("Okay toh _umm_ aaj [2.4] recursion", starts: [10])
         let tokens = p[0].tokens
         XCTAssertEqual(tokens.count, 6)
         guard case .word(_, "umm", _, _, true) = tokens[2] else { return XCTFail("umm should be a filler") }
         guard case .pause(_, _, 2.4) = tokens[4] else { return XCTFail("expected pause") }
         guard case .word(_, "recursion", let start, _, false) = tokens[5] else { return XCTFail() }
-        XCTAssertEqual(start, 10 + 4 * Transcript.secondsPerWord + 2.4, accuracy: 0.001)
+        XCTAssertEqual(start, 10 + 4 * SampleTranscript.secondsPerWord + 2.4, accuracy: 0.001)
     }
 
     func testFormatting() {

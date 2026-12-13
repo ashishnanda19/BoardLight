@@ -100,3 +100,29 @@ Build and open the `Boardlight` scheme (`xcodegen generate` first if `project.ym
 - "Launch at login" and the transcription and AI settings still do nothing.
 - A recorded window that is resized keeps the original video size.
 - The webcam bubble is only recorded with a whole display, not with a single window.
+
+## Milestone 4: Real transcription (built; accuracy on real classes NOT measured)
+
+### What was built
+- `transcript.json` per class: timed words in each script, filler marks and long pauses.
+- Roman Hinglish and Devanagari from Whisper's output, with English technical words in Latin letters. English is a translation, made when you ask for it.
+- Fillers from the spec's list and silences over 1.2 s, measured from the sound. Marked only; nothing is cut yet.
+- Transcript panel beside the video: click a word to seek, current word highlighted, script toggle, `.srt` export to the class folder.
+- Transcription starts after a recording if the model is already on the Mac; otherwise the class offers "Make transcript" and says how big the download is. One class at a time, cancellable, with a notification when done.
+- Settings ▸ Transcription shows the two real models (Small, Large v3 turbo) and whether each is downloaded.
+
+### How it was tested
+- Unit tests for script conversion, fillers, pauses, `.srt`, the panel paragraphs, the file format, and the app's queue with a fake engine.
+- `BOARDLIGHT_LIVE_ASR=<audio file> swift test --filter LiveTranscriptionTests` with the real models on a 12-second clip from a macOS Hindi voice: Hinglish, Hindi and English came out readable and correct, both 2-second pauses were found. **A synthetic voice says nothing about accuracy on real classes.**
+- Time on an M3 Pro for that clip: about 90 s the first time the model is used by a program (Core ML prepares it), 10 s afterwards (8 s loading). The spec's target for a 60-minute class is untested.
+
+### Not tested yet
+- A real class in the app, from recording through to the transcript.
+- Downloading a model from scratch inside the app, and cancelling during it.
+
+### Known limits
+- Hinglish spelling comes from rules and a word list, so some words will look odd. Technical words outside the list stay in Devanagari.
+- "toh" and "so" are often real words and will be over-marked as fillers.
+- English uses the Small model, because Large v3 turbo can't translate; expect weaker results than the other two scripts.
+- A transcription already running keeps going if you start recording, which may affect the recording on a slower Mac.
+- Changing the spelling rules does not rewrite transcripts already made.

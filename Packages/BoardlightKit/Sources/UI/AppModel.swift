@@ -57,8 +57,16 @@ public enum SimulatedState: String, CaseIterable, Identifiable, Hashable {
 }
 
 public enum WhisperModel: String, CaseIterable, Identifiable {
-    case small, medium, largeV3
+    case small, largeV3
     public var id: String { rawValue }
+
+    /// The model's name in the WhisperKit repository.
+    public var repositoryName: String {
+        switch self {
+        case .small: "openai_whisper-small"
+        case .largeV3: "openai_whisper-large-v3-v20240930_626MB"
+        }
+    }
 }
 
 public enum SettingsTab: String, CaseIterable, Identifiable {
@@ -157,7 +165,7 @@ public final class AppModel: ObservableObject {
     @Published public var speedUpFactor: Double = 2.0
     @Published public var captionSize: Double = 1.0
     @Published public var basicNotesOnly = false
-    @Published public var whisperModel: WhisperModel = .medium
+    @Published public var whisperModel: WhisperModel = .largeV3 { didSet { persist(whisperModel.rawValue, "whisperModel") } }
     @Published public var burnInCaptions = true
 
     // Debug
@@ -175,6 +183,14 @@ public final class AppModel: ObservableObject {
     /// Set by the app: puts the webcam bubble on screen and returns its window.
     public var showWebcam: (() async -> CGWindowID?)?
 
+    // Transcription
+    let transcriber: (any TranscriptionService)?
+    @Published public var jobs: [UUID: TranscriptionJob] = [:]
+    var jobQueue: [UUID] = []
+    var runningJob: (id: UUID, task: Task<Void, Never>)?
+    /// Set by the app: posts a system notification.
+    public var transcriptReady: ((String) -> Void)?
+
     var ticker: Timer?
     var startTask: Task<Void, Never>?
     var saveTask: Task<Void, Never>?
@@ -184,9 +200,11 @@ public final class AppModel: ObservableObject {
     var lastToggle = Date.distantPast
 
     public init(store: LectureStore? = nil, onboardingComplete: Bool? = nil, engine: (any RecordingEngine)? = nil,
+                transcriber: (any TranscriptionService)? = nil,
                 environment: CaptureEnvironment = .live, defaults: UserDefaults = .standard) {
         self.store = store ?? LectureStore(lectures: engine == nil ? nil : [])
         self.engine = engine
+        self.transcriber = transcriber
         self.environment = environment
         self.defaults = defaults
         self.onboardingComplete = onboardingComplete ?? defaults.bool(forKey: "onboardingComplete")

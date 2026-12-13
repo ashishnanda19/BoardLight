@@ -30,6 +30,8 @@ targets:
         product: UI
       - package: BoardlightKit
         product: Capture
+      - package: BoardlightKit
+        product: Transcription
     info:
       path: App/Info.plist
       properties:
