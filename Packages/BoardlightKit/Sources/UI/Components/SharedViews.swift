@@ -23,6 +23,37 @@ public struct ScriptToggle: View {
     }
 }
 
+// MARK: - Card menu
+
+/// The "⋯" button in the corner of a card.
+struct CardMenu<Content: View>: View {
+    let label: String
+    let content: Content
+
+    init(label: String, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.content = content()
+    }
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Palette.ink)
+                .frame(width: 30, height: 30)
+                .inkBordered(fill: Palette.surface, cornerRadius: Radius.pill, lineWidth: 1.5)
+                .contentShape(Circle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(label)
+    }
+}
+
 // MARK: - Thumbnails
 
 extension BoardTopic {
@@ -82,9 +113,6 @@ struct CreditMeter: View {
             if signedOut {
                 Text(unsignedLabel).textStyle(.caption).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                if model.hasServer && !model.hasSession {
-                    Button("Sign in") { model.showAccount() }.buttonStyle(.inlineLink)
-                }
             } else {
                 Text(label(plan: plan))
                     .textStyle(.caption)

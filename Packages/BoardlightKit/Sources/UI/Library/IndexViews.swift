@@ -21,6 +21,11 @@ struct NotesIndexView: View {
                                 NotesTile(lecture: lecture)
                             }
                             .buttonStyle(.plain)
+                            .overlay(alignment: .bottomTrailing) {
+                                CardMenu(label: "Actions for the notes of \(lecture.title)") { actions(for: lecture) }
+                                    .padding(Space.xs)
+                            }
+                            .contextMenu { actions(for: lecture) }
                         }
                     }
                     .padding(.horizontal, Space.xl)
@@ -28,6 +33,13 @@ struct NotesIndexView: View {
                 }
             }
         }
+    }
+}
+
+extension NotesIndexView {
+    @ViewBuilder fileprivate func actions(for lecture: Lecture) -> some View {
+        Button("Delete notes…", role: .destructive) { model.pendingDelete = .notes(lecture.id) }
+        Button("Delete class…", role: .destructive) { model.pendingDelete = .lecture(lecture.id) }
     }
 }
 
@@ -40,8 +52,11 @@ private struct NotesTile: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(lecture.title).textStyle(.bodySemibold).foregroundStyle(Palette.ink).lineLimit(2)
                 Text("\(Format.recordedDate(lecture.recordedAt)) · \(lecture.notesPageCount) pages").textStyle(.small).foregroundStyle(Palette.muted)
+                if let creator = lecture.creator {
+                    Text("By \(creator.displayName)").textStyle(.small).foregroundStyle(Palette.muted).lineLimit(1)
+                }
                 VStack(alignment: .leading, spacing: 3) {
-                    ForEach(lecture.sections.prefix(3)) { s in
+                    ForEach(lecture.sections.prefix(lecture.creator == nil ? 3 : 2)) { s in
                         Text("• " + s.heading).textStyle(.caption).foregroundStyle(Palette.muted).lineLimit(1)
                     }
                 }
@@ -52,7 +67,7 @@ private struct NotesTile: View {
             Spacer(minLength: 0)
         }
         .padding(Space.md)
-        .frame(height: 152)
+        .frame(height: 170)
         .inkBordered(fill: Palette.surface, cornerRadius: Radius.card)
         .hardShadow(cornerRadius: Radius.card, interactive: true)
         .accessibilityElement(children: .combine)
@@ -100,6 +115,11 @@ struct ReelsIndexView: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            .contextMenu {
+                                Button("Delete reel…", role: .destructive) {
+                                    model.pendingDelete = .reel(item.reel.id, lecture: item.lecture.id)
+                                }
+                            }
                         }
                     }
                     .padding(.horizontal, Space.xl)

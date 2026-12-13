@@ -380,6 +380,7 @@ struct AccountPanel: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject var store: LectureStore
     @State private var confirmingCancel = false
+    @State private var confirmingSignOut = false
 
     var body: some View {
         if model.usesRealAccount && !store.account.isSignedIn {
@@ -396,22 +397,37 @@ struct AccountPanel: View {
             if account.status != .active {
                 StateBanners(store: store).padding(.bottom, Space.lg)
             }
-            HStack(alignment: .top, spacing: Space.lg) {
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    HStack(spacing: Space.sm) {
-                        Text("\(plan.name) plan").textStyle(.h2).foregroundStyle(Palette.ink)
-                        Chip(statusText(account), tone: account.status == .active ? .neutral : .highlight)
+            VStack(alignment: .leading, spacing: Space.md) {
+                if let me = account.creator {
+                    HStack(spacing: Space.md) {
+                        Initials(creator: me, size: 44)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(me.displayName).textStyle(.h3).foregroundStyle(Palette.ink)
+                            Text("Signed in as \(me.email)").textStyle(.small).foregroundStyle(Palette.muted)
+                        }
+                        .lineLimit(1)
+                        Spacer()
+                        SecondaryButton("Sign out", systemImage: "rectangle.portrait.and.arrow.right", size: .small) {
+                            confirmingSignOut = true
+                        }
                     }
-                    Text(account.email ?? "Not signed in").textStyle(.body).foregroundStyle(Palette.muted)
+                    RowDivider()
                 }
-                Spacer()
-                PrimaryButton(account.plan == .free ? "Upgrade" : "See plans", systemImage: "sparkles") { model.showPlans() }
+                HStack(spacing: Space.sm) {
+                    Text("\(plan.name) plan").textStyle(.h2).foregroundStyle(Palette.ink)
+                    Chip(statusText(account), tone: account.status == .active ? .neutral : .highlight)
+                    Spacer()
+                    PrimaryButton(account.plan == .free ? "Upgrade" : "See plans", systemImage: "sparkles") { model.showPlans() }
+                }
             }
             .padding(Space.lg)
             .inkBordered(fill: Palette.surface, cornerRadius: Radius.panel)
             .hardShadow(cornerRadius: Radius.panel)
             .padding(.bottom, Space.lg)
 
+            if model.hasSession {
+                NameGroup(saved: account.name ?? "")
+            }
             SettingsGroup("Plan") {
                 SettingRow(account.endsAt == nil ? "Renews" : "Ends", detail: renewalDetail(account, plan: plan)) {
                     Text((account.endsAt ?? account.renewalDate).map(Format.longDate) ?? "Never").textStyle(.bodySemibold).foregroundStyle(Palette.ink)
@@ -445,6 +461,7 @@ struct AccountPanel: View {
         } message: {
             Text("You keep your plan until the time you have paid for ends. Your classes, notes and reels stay.")
         }
+        .confirmsSignOut($confirmingSignOut)
     }
 
     @ViewBuilder private func billingRows(_ account: Account) -> some View {
@@ -479,12 +496,6 @@ struct AccountPanel: View {
                 }
             }
         }
-        RowDivider()
-        SettingRow("Sign out", detail: "Your lectures stay on this Mac.") {
-            SecondaryButton("Sign out", size: .small, tone: .danger) {
-                if model.usesRealAccount { Task { await model.signOut() } }
-            }
-        }
     }
 
     private func statusText(_ account: Account) -> String {
@@ -506,15 +517,45 @@ struct AccountPanel: View {
 
 // MARK: - Sign-in
 
-/// Shown until somebody signs in. Nothing but AI notes and buying needs it.
+/// The name on this person's classes and notes.
+private struct NameGroup: View {
+    @EnvironmentObject var model: AppModel
+    let saved: String
+    @State private var name = ""
+
+    var body: some View {
+        SettingsGroup("You") {
+            SettingRow("Your name", detail: "Shown on the classes you record, and on their notes PDF.") {
+                HStack(spacing: Space.xs) {
+                    TextField("", text: $name, prompt: Text(verbatim: "Asha Rao"))
+                        .textFieldStyle(.ink)
+                        .frame(width: 220)
+                        .onSubmit(save)
+                        .accessibilityLabel("Your name")
+                    SecondaryButton("Save", size: .small, action: save)
+                        .disabled(name.trimmingCharacters(in: .whitespaces) == saved)
+                }
+            }
+        }
+        .onAppear { name = saved }
+        .onChange(of: saved) { _, value in name = value }
+    }
+
+    private func save() {
+        Task { await model.setName(name) }
+    }
+}
+
+/// Shown until somebody signs in. Recording and basic notes don't need it.
 private struct SignInPanel: View {
     @EnvironmentObject var model: AppModel
+    @State private var name = ""
     @State private var email = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: Space.md) {
-                Text(model.hasSession ? "Can't reach the server" : "Sign in for AI notes").textStyle(.h2).foregroundStyle(Palette.ink)
+                Text(model.hasSession ? "Can't reach the server" : "Sign in to Boardlight").textStyle(.h2).foregroundStyle(Palette.ink)
                 Text(explanation).textStyle(.body).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 if model.hasSession {
                     HStack(spacing: Space.sm) {
@@ -539,10 +580,14 @@ private struct SignInPanel: View {
         guard model.hasServer else {
             return "Sign-in isn't available yet: there is no Boardlight server. Recording, captions, reels and basic notes all work without it."
         }
-        return "3 AI lectures a month are free. Recording, captions, reels and basic notes need no account."
+        return "Your name goes on the classes you record, so each creator's work is easy to tell apart. 3 AI lectures a month are free."
     }
 
     @ViewBuilder private var signInControls: some View {
+        TextField("", text: $name, prompt: Text(verbatim: "Your name"))
+            .textFieldStyle(.ink)
+            .frame(maxWidth: 300)
+            .accessibilityLabel("Your name")
         HStack(spacing: Space.sm) {
             TextField("", text: $email, prompt: Text(verbatim: "you@example.com"))
                 .textFieldStyle(.ink)
@@ -574,7 +619,7 @@ private struct SignInPanel: View {
     }
 
     private func send() {
-        Task { await model.sendSignInLink(to: email) }
+        Task { await model.sendSignInLink(to: email, name: name) }
     }
 }
 

@@ -16,7 +16,9 @@ struct LibraryView: View {
     private var lectures: [Lecture] {
         var list = model.visibleLectures
         if !search.isEmpty {
-            list = list.filter { $0.title.localizedCaseInsensitiveContains(search) }
+            list = list.filter {
+                $0.title.localizedCaseInsensitiveContains(search) || $0.creator?.displayName.localizedCaseInsensitiveContains(search) == true
+            }
         }
         switch sort {
         case .newest: list.sort { $0.recordedAt > $1.recordedAt }
@@ -55,6 +57,11 @@ struct LibraryView: View {
                                 Button { model.open(lecture) } label: { card(for: lecture) }
                                     .buttonStyle(.plain)
                                     .accessibilityHint(lecture.status.isProcessing ? "Shows processing progress" : (lecture.status == .recorded ? "Plays the recording" : "Opens notes, reels and video"))
+                                    .overlay(alignment: .topTrailing) {
+                                        CardMenu(label: "Actions for \(lecture.title)") { actions(for: lecture) }
+                                            .padding(Space.xs)
+                                    }
+                                    .contextMenu { actions(for: lecture) }
                             }
                         }
                     }
@@ -109,10 +116,21 @@ struct LibraryView: View {
         return parts.joined(separator: " · ")
     }
 
+    @ViewBuilder private func actions(for lecture: Lecture) -> some View {
+        Button("Open") { model.open(lecture) }
+        if let folder = lecture.folder {
+            Button("Show in Finder") {
+                NSWorkspace.shared.activateFileViewerSelecting([folder.appending(path: LectureFolders.movieName)])
+            }
+        }
+        Divider()
+        Button("Delete class…", role: .destructive) { model.pendingDelete = .lecture(lecture.id) }
+    }
+
     @ViewBuilder private func card(for lecture: Lecture) -> some View {
         LectureCard(
             title: lecture.title,
-            subtitle: Format.recordedDate(lecture.recordedAt),
+            subtitle: [Format.recordedDate(lecture.recordedAt), lecture.creator?.displayName].compactMap { $0 }.joined(separator: " · "),
             duration: Format.duration(lecture.duration),
             statuses: statuses(lecture),
             progress: progress(lecture)

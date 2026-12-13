@@ -19,7 +19,12 @@ BOARDLIGHT_DEV=1 OWNER_PASSWORD=choose-one .venv/bin/uvicorn app:app --host 127.
 ```
 
 With `BOARDLIGHT_DEV=1` and no SMTP settings, sign-in links are printed in this window instead of
-emailed. Never set it on a public server.
+emailed; with `BOARDLIGHT_DEV_OPEN_LINKS=1` as well, they open in the browser. Both let anyone who
+can reach the server sign in as any address, so never set them on a public server.
+
+The short way, for trying sign-in on this Mac: double-click `start-local.command`. It starts its own
+PostgreSQL in `server/.local/`, points the app at `127.0.0.1:8787` and opens each sign-in link in the
+browser. Closing its window stops everything.
 
 To point the app at it (a release build would have the address built in):
 

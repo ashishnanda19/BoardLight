@@ -239,6 +239,10 @@ struct NotesSectionEditor: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Watch this part from \(Format.duration(section.start))")
                 }
+                Spacer(minLength: 0)
+                IconButton("trash", label: "Delete section \(section.heading)", size: 28) {
+                    model.pendingDelete = .section(section.id, lecture: lecture.id)
+                }
             }
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(section.keyPoints.indices, id: \.self) { i in
@@ -249,6 +253,18 @@ struct NotesSectionEditor: View {
                             .textStyle(.small)
                             .foregroundStyle(Palette.ink)
                             .accessibilityLabel("Key point \(i + 1)")
+                        Button {
+                            // A field still being typed in would write into the next line.
+                            NSApp.keyWindow?.makeFirstResponder(nil)
+                            model.deleteKeyPoint(i, section: section.id, in: lecture.id)
+                        } label: {
+                            Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.muted)
+                                .frame(width: 18, height: 18)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Delete this point")
+                        .accessibilityLabel("Delete key point \(i + 1)")
                     }
                 }
             }

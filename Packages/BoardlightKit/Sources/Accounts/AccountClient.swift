@@ -55,8 +55,8 @@ public struct AccountClient: Sendable {
 
     // MARK: Sign-in
 
-    public func requestLink(email: String) async throws {
-        _ = try await call("v1/auth/request", body: ["email": email, "deviceId": deviceID.uuidString], signedIn: false)
+    public func requestLink(email: String, name: String = "") async throws {
+        _ = try await call("v1/auth/request", body: ["email": email, "name": name, "deviceId": deviceID.uuidString], signedIn: false)
     }
 
     /// Finishes signing in with the token of an emailed link.
@@ -88,6 +88,11 @@ public struct AccountClient: Sendable {
 
     public func account() async throws -> Account {
         try await account(from: call("v1/account", method: "GET"))
+    }
+
+    /// What this person is called on their classes and notes.
+    public func setName(_ name: String) async throws -> Account {
+        try await account(from: call("v1/profile", body: ["name": name]))
     }
 
     private struct Remembered: Codable {
@@ -186,6 +191,7 @@ public struct AccountClient: Sendable {
 /// The account as the server describes it.
 struct ServerAccount: Codable, Equatable {
     var email: String
+    var name: String?
     var plan: PlanID
     var status: AccountStatus
     var creditsLeft: Int
@@ -201,6 +207,7 @@ struct ServerAccount: Codable, Equatable {
     var account: Account {
         var account = Account(email: email, plan: plan, status: status, creditsLeft: creditsLeft, creditsTotal: creditsTotal,
                               renewalDate: Self.date(renewsAt), period: period, seatsUsed: seatsUsed, packCredits: packCredits)
+        account.name = name.flatMap { $0.isEmpty ? nil : $0 }
         account.endsAt = Self.date(endsAt)
         account.members = members
         account.billing = billing

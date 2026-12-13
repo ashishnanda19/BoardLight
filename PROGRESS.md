@@ -228,3 +228,24 @@ At $0.01 per class and ₹90 to the dollar, Pro yearly in rupees (₹2,499) earn
 - Redoing notes or reels more than twice costs a credit, and the app doesn't warn first.
 - Razorpay has no billing page, so changing a card goes through Razorpay's own emails.
 - After the app is replaced, macOS may ask again for permissions and for access to the saved sign-in, until the app is signed with your Apple ID.
+
+## Delete, sign-in and creators (13 Dec 2026)
+
+### Done
+- Delete a class, its notes, one section or key point, or one reel. Buttons are on the class page, the notes and reels tabs, and a "⋯" or right-click menu on cards. Files go to the Trash; a key point is removed straight away.
+- Who is signed in is shown in the sidebar, with Sign in and Sign out there and under Settings.
+- Creators: a name is asked for at sign-in and can be changed. Each class recorded while signed in carries it (library, class page, notes list, notes PDF; never the email on the PDF). Older classes have an "Add my name" link. Search finds classes by creator.
+- `server/start-local.command` runs the server on this Mac and opens sign-in links in the browser, because there is no mail service yet.
+
+### Test results
+- Server: 63 pass, 2 expected failures (the yearly-price margin rule, still your call).
+- App: 134 pass, 10 skipped. The app and a real local server agree on notes, reels, account and name.
+- A small stand-in app confirmed macOS hands sign-in links to an app of this structure.
+
+### Not tested yet
+- Clicking through the new buttons and dialogs by hand, and a real sign-in from the installed app.
+- Sign-in by real email: needs a deployed server and a mail service.
+
+### Known limits
+- Signing out, or signing in as someone else, hides nothing: every class on this Mac stays visible to whoever uses it.
+- A class recorded while signed out has no creator until someone adds their name.

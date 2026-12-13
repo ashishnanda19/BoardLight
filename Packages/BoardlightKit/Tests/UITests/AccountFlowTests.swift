@@ -11,10 +11,12 @@ private final class StubServer: @unchecked Sendable {
     var billing: String?
     var macsInTheWay = false
     private(set) var paths: [String] = []
+    var name = ""
+    private(set) var requestedName: String?
 
     private var account: String {
         """
-        {"email":"t@school.in","plan":"\(plan)","status":"active","creditsLeft":\(credits),"creditsTotal":60,"packCredits":0,
+        {"email":"t@school.in","name":"\(name)","plan":"\(plan)","status":"active","creditsLeft":\(credits),"creditsTotal":60,"packCredits":0,
          "renewsAt":null,"endsAt":null,"period":null,"members":[],"seatsUsed":1,"billing":\(billing.map { "\"\($0)\"" } ?? "null")}
         """
     }
@@ -25,6 +27,9 @@ private final class StubServer: @unchecked Sendable {
             self.paths.append(path)
             var status = 200
             let body: String
+            let sent = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            if path == "/v1/auth/request" { self.requestedName = sent?["name"] as? String }
+            if path == "/v1/profile" { self.name = sent?["name"] as? String ?? "" }
             switch path {
             case "/v1/auth/exchange" where self.macsInTheWay && !String(decoding: request.httpBody ?? Data(), as: UTF8.self).contains("replaceDeviceId"):
                 status = 409
@@ -140,6 +145,36 @@ final class AccountFlowTests: XCTestCase {
         let model = AppModel(onboardingComplete: true, defaults: defaults)
         await model.choose(.institute, period: .monthly)
         XCTAssertEqual(model.store.account.plan, .institute)
+    }
+
+    func testTheNameGoesWithSignInAndOntoTheirOwnClasses() async throws {
+        let folder = try LectureFolders.create(in: root, date: Date())
+        try Data("movie".utf8).write(to: folder.appending(path: LectureFolders.movieName))
+        try LectureFolders.write(LectureMeta(title: "Old class", recordedAt: Date(), duration: 60, state: .recorded,
+                                             script: .hinglish, source: "Display"), to: folder)
+        let model = makeModel()
+        model.reloadLibrary()
+        let old = try XCTUnwrap(model.store.lectures.first)
+        model.claim(old.id)
+        XCTAssertNil(model.store.lecture(old.id)?.creator, "nobody is signed in to put on it")
+
+        await model.sendSignInLink(to: "t@school.in", name: "  Asha ")
+        XCTAssertEqual(server.requestedName, "Asha")
+        server.name = "Asha"
+        await model.open(try XCTUnwrap(URL(string: "boardlight://signin?token=abc")))
+        XCTAssertEqual(model.store.account.name, "Asha")
+
+        model.claim(old.id)
+        XCTAssertEqual(LectureFolders.meta(in: folder)?.creator, Creator(name: "Asha", email: "t@school.in"))
+
+        let saved = await model.setName("Asha Rao")
+        XCTAssertTrue(saved)
+        model.reloadLibrary()
+        XCTAssertEqual(model.store.lectures.first?.creator?.name, "Asha Rao", "their classes follow the new name")
+
+        await model.signOut()
+        XCTAssertEqual(model.store.account, .signedOut)
+        XCTAssertEqual(model.store.lectures.first?.creator?.name, "Asha Rao", "signing out changes no class")
     }
 }
 

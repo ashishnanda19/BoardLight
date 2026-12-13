@@ -1,6 +1,20 @@
 import AVFoundation
 import Foundation
 
+/// Who recorded a class: the person signed in when recording started.
+public struct Creator: Codable, Hashable, Sendable {
+    public var name: String?
+    public var email: String
+
+    public init(name: String?, email: String) {
+        self.name = name
+        self.email = email
+    }
+
+    /// The name, or the email of someone who hasn't given one.
+    public var displayName: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? email }
+}
+
 /// meta.json inside a class folder.
 public struct LectureMeta: Codable, Equatable, Sendable {
     public static let currentVersion = 1
@@ -23,8 +37,10 @@ public struct LectureMeta: Codable, Equatable, Sendable {
     /// The system pointer was left out of the video, to be drawn from events.json.
     /// Missing in classes recorded before this existed: their pointer is part of the picture.
     public var pointerHidden: Bool?
+    /// Missing when nobody was signed in.
+    public var creator: Creator?
 
-    public init(id: UUID = UUID(), title: String, recordedAt: Date, duration: TimeInterval = 0, state: State = .recording, script: CaptionScript, source: String, inputLogged: Bool = false) {
+    public init(id: UUID = UUID(), title: String, recordedAt: Date, duration: TimeInterval = 0, state: State = .recording, script: CaptionScript, source: String, inputLogged: Bool = false, creator: Creator? = nil) {
         self.version = Self.currentVersion
         self.id = id
         self.title = title
@@ -34,6 +50,7 @@ public struct LectureMeta: Codable, Equatable, Sendable {
         self.script = script
         self.source = source
         self.inputLogged = inputLogged
+        self.creator = creator
     }
 }
 
@@ -89,9 +106,10 @@ public enum LectureFolders {
             }
             if document != before { try? document.write(to: folder) }
         }
-        guard meta.title != lecture.title || meta.script != lecture.script else { return }
+        guard meta.title != lecture.title || meta.script != lecture.script || meta.creator != lecture.creator else { return }
         meta.title = lecture.title
         meta.script = lecture.script
+        meta.creator = lecture.creator
         try? write(meta, to: folder)
     }
 
@@ -117,6 +135,7 @@ public enum LectureFolders {
             var lecture = Lecture(id: id, title: meta.title, recordedAt: meta.recordedAt, duration: meta.duration,
                                   status: .recorded, topic: .empty, script: meta.script,
                                   folder: folder, sourceName: meta.source, inputLogged: meta.inputLogged)
+            lecture.creator = meta.creator
             let transcript = Transcript.read(from: folder)
             if let transcript { lecture.apply(transcript) }
             if let notes = NotesDocument.read(from: folder) { lecture.apply(notes) }

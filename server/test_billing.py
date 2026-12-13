@@ -374,3 +374,40 @@ def test_the_sign_in_page_links_to_the_app_and_refuses_odd_tokens(client):
 
 def test_prices_come_from_the_server(client):
     assert client.get("/v1/prices").json()["plans"][2]["inr"]["monthly"] == 299
+
+
+def test_a_creator_has_a_name_that_can_be_changed(client, mail):
+    mac = Mac(client, mail, email="asha@school.in")
+    response = client.post("/v1/auth/request", json={"email": mac.email, "deviceId": mac.device, "name": "  Asha Rao "})
+    assert response.status_code == 200, response.text
+    signed_in = mac.exchange(mail[-1][2].split("token=")[1].split()[0])
+    assert signed_in.json()["account"]["name"] == "Asha Rao"
+
+    # Signing in again without one keeps it.
+    mac.sign_in()
+    assert mac.account()["name"] == "Asha Rao"
+
+    assert mac.post("/v1/profile", json={"name": "Asha R."}).json()["name"] == "Asha R."
+    assert mac.post("/v1/profile", json={"name": "x" * 61}).status_code == 422
+    assert mac.post("/v1/profile", json={"name": "two\nlines"}).status_code == 422
+    assert client.post("/v1/profile", json={"name": "Nobody"}).status_code == 401
+    assert mac.account()["name"] == "Asha R."
+
+
+def test_the_development_server_can_open_the_link_instead_of_emailing_it(client, monkeypatch):
+    opened = []
+    monkeypatch.setattr(accounts.webbrowser, "open", opened.append)
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+    monkeypatch.setenv("BOARDLIGHT_DEV", "1")
+    body = {"email": "asha@school.in", "deviceId": str(uuid.uuid4())}
+
+    assert client.post("/v1/auth/request", json=body).status_code == 200
+    assert opened == []  # only when asked for
+
+    monkeypatch.setenv("BOARDLIGHT_DEV_OPEN_LINKS", "1")
+    assert client.post("/v1/auth/request", json=body).status_code == 200
+    assert len(opened) == 1 and "/signin?token=" in opened[0]
+
+    monkeypatch.delenv("BOARDLIGHT_DEV")
+    assert client.post("/v1/auth/request", json=body).status_code == 503
+    assert len(opened) == 1

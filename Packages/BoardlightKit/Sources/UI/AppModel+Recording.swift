@@ -181,6 +181,7 @@ extension AppModel {
         let title = lectureTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         var meta = LectureMeta(title: title.isEmpty ? "Untitled class" : title, recordedAt: date,
                                script: defaultScript, source: source.name)
+        if usesRealAccount { meta.creator = store.account.creator }
         do {
             try LectureFolders.write(meta, to: folder)
             var included: [CGWindowID] = []

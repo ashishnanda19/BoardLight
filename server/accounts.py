@@ -5,6 +5,7 @@ import logging
 import secrets
 import smtplib
 import uuid
+import webbrowser
 from datetime import timedelta
 from email.message import EmailMessage
 
@@ -45,7 +46,7 @@ def send_mail(to: str, subject: str, body: str) -> None:
         server.send_message(message)
 
 
-def request_link(email: str, device_id: uuid.UUID) -> None:
+def request_link(email: str, device_id: uuid.UUID, name: str = "") -> None:
     token = secrets.token_urlsafe(32)
     with connect() as db:
         recent = one(db, "select count(*) filter (where email = %s) as by_email, "
@@ -53,11 +54,15 @@ def request_link(email: str, device_id: uuid.UUID) -> None:
                          "from login_links where created_at > %s", email, device_id, now() - timedelta(hours=1))
         if recent["by_email"] >= LINKS_PER_HOUR or recent["by_device"] >= 2 * LINKS_PER_HOUR:
             refuse(429, "rate_limited", "Too many sign-in emails. Try again in an hour.")
-        db.execute("insert into login_links (token_hash, email, device_id, expires_at) values (%s, %s, %s, %s)",
-                   (fingerprint(token), email, device_id, now() + LINK_LIFETIME))
+        db.execute("insert into login_links (token_hash, email, device_id, name, expires_at) values (%s, %s, %s, %s, %s)",
+                   (fingerprint(token), email, device_id, name, now() + LINK_LIFETIME))
+        link = f"{base_url()}/signin?token={token}"
         send_mail(email, "Sign in to Boardlight",
                   f"Open this link on the Mac where you asked for it. It works once, for 15 minutes.\n\n"
-                  f"{base_url()}/signin?token={token}\n\nIf you didn't ask for this, ignore this email.")
+                  f"{link}\n\nIf you didn't ask for this, ignore this email.")
+    # Testing on one Mac without a mail service: show the "emailed" page straight away.
+    if env("BOARDLIGHT_DEV") == "1" and env("BOARDLIGHT_DEV_OPEN_LINKS") == "1" and not env("SMTP_HOST"):
+        webbrowser.open(link)
 
 
 def exchange(token: str, device_id: uuid.UUID, device_name: str, replace: uuid.UUID | None) -> tuple[str, dict]:
@@ -69,6 +74,8 @@ def exchange(token: str, device_id: uuid.UUID, device_name: str, replace: uuid.U
         if link["device_id"] != device_id:
             refuse(401, "wrong_device", "Open the link on the Mac where you asked for it.")
         db.execute("insert into users (email) values (%s) on conflict (email) do nothing", (link["email"],))
+        if link["name"]:
+            db.execute("update users set name = %s where email = %s", (link["name"], link["email"]))
         user = one(db, "select * from users where email = %s for update", link["email"])
         if replace:
             sign_out(db, user["id"], replace)

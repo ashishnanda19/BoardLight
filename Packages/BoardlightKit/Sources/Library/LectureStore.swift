@@ -125,6 +125,9 @@ public final class LectureStore: ObservableObject {
         lectures.removeAll { $0.id == id }
     }
 
+    /// Takes a class off the list. Its folder is the caller's business.
+    public func remove(_ id: UUID) { cancelProcessing(id) }
+
     public func retry(_ id: UUID) {
         update(id) { $0.status = .processing(step: .transcribing, progress: 0, minutesLeft: 6) }
         simulateProcessing(id)

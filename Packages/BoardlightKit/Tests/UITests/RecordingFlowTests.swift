@@ -392,4 +392,148 @@ final class RecordingFlowTests: XCTestCase {
         XCTAssertEqual(model.store.lecture(id)?.isTranscribed, true, "the transcript is kept")
         XCTAssertEqual(model.store.lecture(id)?.sections, [])
     }
+
+    // MARK: Deleting
+
+    /// A trash inside the test folder's neighbour, so nothing lands in the real one.
+    private var trash: URL { root.appendingPathExtension("trash") }
+
+    private func useTestTrash(_ model: AppModel) {
+        let trash = trash
+        model.moveToTrash = { item in
+            try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: item, to: trash.appending(path: "\(UUID())-\(item.lastPathComponent)"))
+        }
+    }
+
+    private var trashed: [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: trash.path)) ?? []).map { String($0.dropFirst(37)) }.sorted()
+    }
+
+    /// Records a class and waits for its transcript, notes and first reel.
+    private func classWithNotesAndReel(_ model: AppModel) async throws -> Lecture {
+        engine.elapsed = 90 // under a minute gets no reels
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.phase == .idle && model.visibleLectures.first?.reels.count == 1)
+        return try XCTUnwrap(model.visibleLectures.first)
+    }
+
+    func testDeletingAClassMovesItsFolderToTheTrash() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes(), reels: FakeReels())
+        useTestTrash(model)
+        defer { try? FileManager.default.removeItem(at: trash) }
+        let lecture = try await classWithNotesAndReel(model)
+        model.openLectureID = lecture.id
+
+        await model.delete(.lecture(lecture.id))
+        XCTAssertNil(model.openLectureID)
+        XCTAssertTrue(model.visibleLectures.isEmpty)
+        XCTAssertEqual(classFolders, [])
+        XCTAssertEqual(trashed, [lecture.folder!.lastPathComponent], "recoverable, not destroyed")
+        model.reloadLibrary()
+        XCTAssertTrue(model.visibleLectures.isEmpty)
+    }
+
+    func testDeletingAClassStopsItsWorkFirst() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes(), reels: FakeReels())
+        useTestTrash(model)
+        defer { try? FileManager.default.removeItem(at: trash) }
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.phase == .idle)
+        let lecture = try XCTUnwrap(model.visibleLectures.first)
+        XCTAssertNotNil(model.jobs[lecture.id], "the transcript starts by itself")
+
+        await model.delete(.lecture(lecture.id))
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(classFolders, [], "no late write brings the folder back")
+        XCTAssertNil(model.jobs[lecture.id])
+        XCTAssertTrue(model.visibleLectures.isEmpty)
+    }
+
+    func testATrashThatRefusesKeepsTheClass() async throws {
+        let model = makeModel()
+        model.moveToTrash = { _ in throw CocoaError(.fileWriteNoPermission) }
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.phase == .idle)
+        let lecture = try XCTUnwrap(model.visibleLectures.first)
+        await model.delete(.lecture(lecture.id))
+        XCTAssertEqual(model.visibleLectures.map(\.id), [lecture.id])
+        XCTAssertEqual(classFolders.count, 1)
+    }
+
+    func testDeletingNotesKeepsTheRecordingAndReels() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes(), reels: FakeReels())
+        useTestTrash(model)
+        defer { try? FileManager.default.removeItem(at: trash) }
+        let lecture = try await classWithNotesAndReel(model)
+        XCTAssertTrue(model.redrawNotesPDF(lecture.id))
+
+        await model.delete(.notes(lecture.id))
+        let after = try XCTUnwrap(model.store.lecture(lecture.id))
+        XCTAssertTrue(after.sections.isEmpty)
+        XCTAssertEqual(after.reels.count, 1)
+        XCTAssertTrue(after.isTranscribed)
+        XCTAssertEqual(trashed, ["notes.json", "notes.pdf"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: after.movieURL!.path))
+    }
+
+    func testDeletingSectionsAndKeyPointsIsSaved() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes(), reels: FakeReels())
+        useTestTrash(model)
+        defer { try? FileManager.default.removeItem(at: trash) }
+        let lecture = try await classWithNotesAndReel(model)
+        let first = lecture.sections[0]
+        model.store.update(lecture.id) {
+            $0.sections.append(NotesSection(heading: "Second", keyPoints: ["a", "b"], start: 1, end: 2, topic: .empty))
+        }
+        let second = try XCTUnwrap(model.store.lecture(lecture.id)?.sections.last)
+
+        model.deleteKeyPoint(0, section: second.id, in: lecture.id)
+        model.reloadLibrary()
+        XCTAssertEqual(model.store.lecture(lecture.id)?.sections.map(\.keyPoints), [["Hello"], ["b"]])
+
+        await model.delete(.section(first.id, lecture: lecture.id))
+        model.reloadLibrary()
+        XCTAssertEqual(model.store.lecture(lecture.id)?.sections.map(\.heading), ["Second"])
+
+        await model.delete(.section(try XCTUnwrap(model.store.lecture(lecture.id)?.sections.first?.id), lecture: lecture.id))
+        model.reloadLibrary()
+        XCTAssertEqual(model.store.lecture(lecture.id)?.sections, [], "the last section takes the notes with it")
+    }
+
+    func testDeletingAReelIsSaved() async throws {
+        let model = makeModel(transcriber: FakeTranscriber(), notes: FakeNotes(), reels: FakeReels())
+        useTestTrash(model)
+        defer { try? FileManager.default.removeItem(at: trash) }
+        let lecture = try await classWithNotesAndReel(model)
+        model.requestReels(lecture.id)
+        try await wait(until: model.store.lecture(lecture.id)?.reels.count == 2 && model.jobs[lecture.id] == nil)
+        let reels = try XCTUnwrap(model.store.lecture(lecture.id)?.reels)
+
+        await model.delete(.reel(reels[0].id, lecture: lecture.id))
+        model.reloadLibrary()
+        XCTAssertEqual(model.store.lecture(lecture.id)?.reels.map(\.id), [reels[1].id])
+
+        await model.delete(.reel(reels[1].id, lecture: lecture.id))
+        model.reloadLibrary()
+        XCTAssertEqual(model.store.lecture(lecture.id)?.reels, [])
+    }
+
+    func testClassesRecordedBySomeoneSignedInCarryTheirName() async throws {
+        let model = makeModel()
+        model.store.account = Account(email: "asha@school.in", plan: .free, creditsLeft: 3, creditsTotal: 3, renewalDate: nil)
+        model.store.account.name = "Asha"
+        model.startRecording()
+        try await wait(until: model.phase == .recording)
+        model.stopRecording()
+        try await wait(until: model.phase == .idle)
+        model.reloadLibrary()
+        XCTAssertEqual(model.visibleLectures.first?.creator, Creator(name: "Asha", email: "asha@school.in"))
+    }
 }

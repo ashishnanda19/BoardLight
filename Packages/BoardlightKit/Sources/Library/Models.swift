@@ -186,6 +186,8 @@ public struct Lecture: Identifiable, Hashable, Sendable {
     public var sourceName: String?
     /// Whether pen and pointer movements were logged.
     public var inputLogged: Bool
+    /// Who recorded it, if they were signed in.
+    public var creator: Creator?
 
     public var movieURL: URL? { folder?.appending(path: "original.mov") }
 

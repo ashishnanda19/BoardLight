@@ -5,6 +5,9 @@ create table if not exists users (
     created_at timestamptz not null default now()
 );
 
+-- What the person calls themselves; shown on their classes and notes.
+alter table users add column if not exists name text not null default '';
+
 create table if not exists login_links (
     token_hash text primary key,
     email text not null,
@@ -13,6 +16,7 @@ create table if not exists login_links (
     expires_at timestamptz not null,
     used_at timestamptz
 );
+alter table login_links add column if not exists name text not null default '';
 
 create table if not exists devices (
     user_id uuid not null references users,

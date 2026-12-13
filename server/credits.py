@@ -242,6 +242,7 @@ def summary(db, user: dict, device_id) -> dict:
         team = [m["email"] for m in rows(db, "select email from members where owner_id = %s order by email", user["id"])]
     return {
         "email": user["email"],
+        "name": user["name"],
         "plan": entitled["plan"],
         "status": status,
         "creditsLeft": max(0, sum(g["remaining"] for g in grants) - held(db, account, at)),

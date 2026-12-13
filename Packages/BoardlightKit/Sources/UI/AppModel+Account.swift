@@ -31,7 +31,10 @@ extension AppModel {
         guard accounts.access != nil else { return }
         do {
             let account = try await accounts.account()
-            if usesRealAccount { store.account = account }
+            if usesRealAccount {
+                store.account = account
+                carryName()
+            }
         } catch {
             if accounts.access == nil {
                 store.account = .signedOut
@@ -47,12 +50,12 @@ extension AppModel {
 
     // MARK: Signing in
 
-    public func sendSignInLink(to email: String) async {
+    public func sendSignInLink(to email: String, name: String = "") async {
         let email = email.trimmingCharacters(in: .whitespaces)
         guard hasServer, let accounts, !email.isEmpty else { return }
         signIn = .working
         do {
-            try await accounts.requestLink(email: email)
+            try await accounts.requestLink(email: email, name: name.trimmingCharacters(in: .whitespaces))
             signIn = .sent(email)
         } catch let error as ServerError {
             signIn = .failed(error.status == 422 ? "That doesn't look like an email address." : error.message)
@@ -76,7 +79,8 @@ extension AppModel {
         do {
             store.account = try await accounts.signIn(token: token, replacing: mac)
             signIn = .idle
-            show("Signed in as \(store.account.email ?? "you").")
+            carryName()
+            show("Signed in as \(store.account.creator?.displayName ?? "you").")
         } catch let error as ServerError where error.code == "device_limit" {
             signIn = .chooseMac(token: token, macs: error.devices)
         } catch {
@@ -88,6 +92,39 @@ extension AppModel {
         await accounts?.signOut()
         store.account = .signedOut
         signIn = .idle
+    }
+
+    /// Returns false if the name couldn't be saved.
+    @discardableResult
+    public func setName(_ name: String) async -> Bool {
+        guard hasSession, let accounts else { return false }
+        do {
+            store.account = try await accounts.setName(name.trimmingCharacters(in: .whitespacesAndNewlines))
+            carryName()
+            show("Name saved.")
+            return true
+        } catch let error as ServerError {
+            show(error.status == 422 ? "Use up to 60 letters for your name." : error.message, kind: .error)
+        } catch {
+            show(error.localizedDescription, kind: .error)
+        }
+        return false
+    }
+
+    /// Keeps the name on this person's own classes up to date.
+    private func carryName() {
+        guard let me = store.account.creator, me.name != nil else { return }
+        for lecture in store.lectures where lecture.creator?.email == me.email && lecture.creator != me {
+            store.update(lecture.id) { $0.creator = me }
+            redrawNotesPDF(lecture.id)
+        }
+    }
+
+    /// Puts the signed-in person on a class recorded while nobody was signed in.
+    public func claim(_ id: UUID) {
+        guard usesRealAccount, let me = store.account.creator, store.lecture(id)?.creator == nil else { return }
+        store.update(id) { $0.creator = me }
+        redrawNotesPDF(id)
     }
 
     public func showAccount() {

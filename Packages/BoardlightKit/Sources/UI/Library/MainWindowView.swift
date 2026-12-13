@@ -36,6 +36,14 @@ public struct MainWindowView: View {
         .sheet(isPresented: $model.showUpgradeSheet) {
             UpgradeSheet(store: store)
         }
+        .confirmationDialog(model.pendingDelete.map { model.prompt(for: $0).title } ?? "",
+                            isPresented: Binding(get: { model.pendingDelete != nil }, set: { if !$0 { model.pendingDelete = nil } }),
+                            titleVisibility: .visible, presenting: model.pendingDelete) { request in
+            Button(model.prompt(for: request).button, role: .destructive) { Task { await model.delete(request) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { request in
+            Text(model.prompt(for: request).message)
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -98,6 +106,8 @@ struct Sidebar: View {
                 RecordingSidebarStatus()
                     .padding(.bottom, Space.xs)
             }
+            AccountCard(store: store)
+                .padding(.bottom, Space.xs)
             CreditMeter(store: store)
         }
         .padding(.horizontal, Space.md)

@@ -9,11 +9,12 @@ import json
 import logging
 import uuid
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 import anthropic
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import accounts
@@ -54,9 +55,14 @@ def price_list():
 
 # MARK: Sign-in and account
 
+# One line of text, as it will appear on notes.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60, pattern=r"^[^\x00-\x1f\x7f]*$")]
+
+
 class LinkRequest(BaseModel):
     email: EmailStr = Field(max_length=254)
     deviceId: uuid.UUID
+    name: Name = ""
 
 
 class Exchange(BaseModel):
@@ -68,7 +74,7 @@ class Exchange(BaseModel):
 
 @app.post("/v1/auth/request", dependencies=[Depends(json_only)])
 def request_link(body: LinkRequest):
-    accounts.request_link(body.email.lower(), body.deviceId)
+    accounts.request_link(body.email.lower(), body.deviceId, body.name)
     return {"sent": True}
 
 
@@ -90,6 +96,17 @@ def sign_out(user: dict = Depends(accounts.signed_in)):
 def account(user: dict = Depends(accounts.signed_in)):
     with connect() as db:
         return credits.summary(db, user, user["device_id"])
+
+
+class Profile(BaseModel):
+    name: Name
+
+
+@app.post("/v1/profile", dependencies=[Depends(json_only)])
+def profile(body: Profile, user: dict = Depends(accounts.signed_in)):
+    with connect() as db:
+        db.execute("update users set name = %s where id = %s", (body.name, user["id"]))
+        return credits.summary(db, {**user, "name": body.name}, user["device_id"])
 
 
 class Member(BaseModel):

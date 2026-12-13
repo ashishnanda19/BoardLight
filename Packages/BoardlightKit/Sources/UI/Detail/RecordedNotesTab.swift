@@ -122,7 +122,13 @@ struct RecordedNotesTab: View {
                 VStack(alignment: .leading, spacing: Space.md) {
                     if lecture.notesMode == .basic { basicBanner }
                     if lecture.noWritingDetected { NoWritingBanner() }
-                    SectionHeader("Sections", subtitle: "\(lecture.sections.count) · click any text to edit")
+                    HStack(alignment: .center) {
+                        SectionHeader("Sections", subtitle: "\(lecture.sections.count) · click any text to edit")
+                        Spacer(minLength: 0)
+                        SecondaryButton("Delete notes", systemImage: "trash", size: .small, tone: .danger) {
+                            model.pendingDelete = .notes(lecture.id)
+                        }
+                    }
                     ForEach(lecture.sections) { section in
                         NotesSectionEditor(store: store, lecture: lecture, section: section, showsSnapshot: true) {
                             watch(section.start)

@@ -39,6 +39,11 @@ public enum NotesPDF {
         let count = notes.sections.count
         canvas.text("\(Format.longDate(meta.recordedAt))  ·  \(Format.duration(meta.duration))  ·  \(count) section\(count == 1 ? "" : "s")",
                     .interMedium, 13, .muted, after: 20)
+        // The name only: these notes are handed to students, so no email address.
+        if let name = meta.creator?.name, !name.isEmpty {
+            canvas.y -= 12
+            canvas.text("By \(name)", .interSemiBold, 14, .ink, after: 20)
+        }
         canvas.fill(CGRect(x: margin, y: canvas.y, width: canvas.width, height: 2), .ink)
         canvas.y += 24
         canvas.text("IN THIS CLASS", .interSemiBold, 11, .muted, tracking: 1.6, after: 14)

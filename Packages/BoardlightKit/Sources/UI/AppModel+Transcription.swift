@@ -87,6 +87,8 @@ extension AppModel {
             }
             do {
                 try await run(job.kind, folder: folder, movie: movie, model: model, progress: progress)
+                // Cancelled too late to stop the work: nothing may follow from it.
+                try Task.checkCancellation()
                 jobs[id] = nil
                 reloadLibrary()
                 if job.kind == .notes, let reason = store.lecture(id)?.folder.flatMap(NotesDocument.read(from:))?.aiSkipped {

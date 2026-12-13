@@ -139,15 +139,22 @@ struct RecordedReelsTab: View {
                 .lineLimit(2, reservesSpace: true)
                 .frame(width: 216, alignment: .leading)
 
-            TextField("Reel title", text: Binding(
-                get: { reel.title },
-                set: { value in store.update(lecture.id) { l in
-                    if let i = l.reels.firstIndex(where: { $0.id == reel.id }) { l.reels[i].title = value }
-                } }
-            ))
-            .textFieldStyle(.ink)
+            HStack(spacing: Space.xs) {
+                TextField("Reel title", text: Binding(
+                    get: { reel.title },
+                    set: { value in store.update(lecture.id) { l in
+                        if let i = l.reels.firstIndex(where: { $0.id == reel.id }) { l.reels[i].title = value }
+                    } }
+                ))
+                .textFieldStyle(.ink)
+                .accessibilityLabel("Reel title")
+                IconButton("trash", label: "Delete reel \(reel.title)", size: 30) {
+                    if playing == reel.id { stop() }
+                    model.pendingDelete = .reel(reel.id, lecture: lecture.id)
+                }
+                .help("Delete this reel")
+            }
             .frame(width: 216)
-            .accessibilityLabel("Reel title")
 
             HStack(spacing: Space.xs) {
                 DecisionButton(title: "Keep", systemImage: "checkmark", selected: reel.decision == .kept, tone: .keep) {

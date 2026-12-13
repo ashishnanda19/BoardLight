@@ -107,6 +107,8 @@ public enum AccountStatus: String, Codable, Sendable {
 
 public struct Account: Hashable, Sendable {
     public var email: String?
+    /// What the signed-in person calls themselves, shown on their classes and notes.
+    public var name: String?
     public var plan: PlanID
     public var status: AccountStatus
     public var creditsLeft: Int
@@ -142,4 +144,5 @@ public struct Account: Hashable, Sendable {
     public var isOut: Bool { isSignedIn && creditsLeft <= 0 }
     public var hasWatermark: Bool { plan == .free }
     public var isSignedIn: Bool { email != nil }
+    public var creator: Creator? { email.map { Creator(name: name, email: $0) } }
 }

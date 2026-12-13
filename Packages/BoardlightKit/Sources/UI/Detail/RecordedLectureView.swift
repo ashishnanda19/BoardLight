@@ -31,10 +31,18 @@ struct RecordedLectureView: View {
                             .focused($editingTitle)
                             .onSubmit { rename(lecture) }
                             .accessibilityLabel("Class title")
+                        SecondaryButton("Delete class", systemImage: "trash", size: .small, tone: .danger) {
+                            model.pendingDelete = .lecture(lecture.id)
+                        }
                         PrimaryButton("Export all", systemImage: "square.and.arrow.up", size: .small) { exportAll(lecture) }
                             .disabled(model.export != nil)
                     }
-                    Text(details(lecture)).textStyle(.body).foregroundStyle(Palette.muted)
+                    HStack(spacing: Space.sm) {
+                        Text(details(lecture)).textStyle(.body).foregroundStyle(Palette.muted)
+                        if lecture.creator == nil, model.usesRealAccount, store.account.isSignedIn {
+                            Button("Add my name") { model.claim(lecture.id) }.buttonStyle(.inlineLink)
+                        }
+                    }
                     if let export = model.export, export.lectureID == lecture.id {
                         HStack(spacing: Space.sm) {
                             Text("\(export.label): \(Int(export.progress * 100))%").textStyle(.smallSemibold).foregroundStyle(Palette.ink)
@@ -178,7 +186,8 @@ struct RecordedLectureView: View {
     }
 
     private func details(_ lecture: Lecture) -> String {
-        [Format.recordedDate(lecture.recordedAt), Format.duration(lecture.duration), lecture.sourceName]
+        [Format.recordedDate(lecture.recordedAt), Format.duration(lecture.duration), lecture.sourceName,
+         lecture.creator.map { "By \($0.displayName)" }]
             .compactMap { $0 }
             .joined(separator: " · ")
     }

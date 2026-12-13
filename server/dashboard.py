@@ -40,7 +40,7 @@ def figures(db, days: int) -> dict:
         plans[job["plan"]]["ai"] += float(job["cost"])
         plans[job["plan"]]["jobs"] += job["jobs"]
     users = rows(db, """
-        select u.email, count(*) as jobs, sum(j.cost_usd) as cost,
+        select u.email, u.name, count(*) as jobs, sum(j.cost_usd) as cost,
                (select coalesce(sum(case when p.currency = 'inr' then p.amount_minor / %s else p.amount_minor end), 0) / 100
                 from payments p where p.user_id = u.id and p.refunded_at is null and p.created_at >= %s) as paid
         from ai_jobs j join users u on u.id = j.user_id
@@ -68,7 +68,7 @@ def render(data: dict) -> str:
     by_plan = [[name.capitalize() if name != "pack" else "Credit packs", str(p["payments"]), f"${p['revenue']:.2f}",
                 f"${p['fees']:.2f}", str(p["jobs"]), f"${p['ai']:.4f}", money(p['revenue'] - p['fees'] - p['ai'])]
                for name, p in plans.items()]
-    by_user = [[u["email"], str(u["jobs"]), f"${float(u['cost']):.4f}", f"${float(u['paid']):.2f}"] for u in data["users"]]
+    by_user = [[f"{u['name']} <{u['email']}>" if u["name"] else u["email"], str(u["jobs"]), f"${float(u['cost']):.4f}", f"${float(u['paid']):.2f}"] for u in data["users"]]
     cards = "".join(f"<div class=card><span>{label}</span><b>{value}</b></div>" for label, value in (
         ("Revenue", f"${total['revenue']:.2f}"), ("Payment fees", f"${total['fees']:.2f}"),
         ("AI cost", f"${total['ai']:.4f}"), ("Margin", money(margin)),
@@ -84,7 +84,7 @@ padding:.45rem .7rem;text-align:right;white-space:nowrap}}th:first-child,td:firs
 Payment fees are estimates. Refunded payments are left out. AI cost is counted under the plan the user was on,
 so classes paid for with a credit pack show under that plan, not under Credit packs.</p><div class=cards>{cards}</div>
 <h2>By plan</h2><div class=scroll>{table(["Plan", "Payments", "Revenue", "Fees", "AI jobs", "AI cost", "Margin"], by_plan)}</div>
-<h2>Top users by AI cost</h2><div class=scroll>{table(["Email", "AI jobs", "AI cost", "Paid"], by_user)}</div>
+<h2>Top users by AI cost</h2><div class=scroll>{table(["User", "AI jobs", "AI cost", "Paid"], by_user)}</div>
 </body></html>"""
 
 

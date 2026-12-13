@@ -137,6 +137,8 @@ final class LiveServerAccountTests: XCTestCase {
         } catch let error as ServerError {
             XCTAssertEqual(error.code, "not_allowed")
         }
-        print("LIVE account:", account)
+        let named = try await client.setName("Live Creator")
+        XCTAssertEqual(named.name, "Live Creator")
+        print("LIVE account:", named)
     }
 }

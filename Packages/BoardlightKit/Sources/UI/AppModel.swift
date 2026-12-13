@@ -126,6 +126,10 @@ public final class AppModel: ObservableObject {
     /// Set by tests; the app opens payment pages in the browser.
     var openPage: (URL) -> Void = { NSWorkspace.shared.open($0) }
     @Published public var toast: ToastMessage?
+    /// Waiting for the user to confirm.
+    @Published public var pendingDelete: DeleteRequest?
+    /// Set by tests, so they don't fill the real Trash.
+    var moveToTrash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     @Published public var showsEmptyLibrary = false
 
     // Onboarding
