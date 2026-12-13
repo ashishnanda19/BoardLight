@@ -13,12 +13,19 @@ public struct MainWindowView: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            Sidebar(store: store)
-                .frame(width: 232)
-            Rectangle().fill(Palette.ink).frame(width: Stroke.border)
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+            // A recording under way keeps its controls, whatever happens to the session.
+            if model.requiresSignIn && model.phase == .idle {
+                SignInScreen()
+            } else {
+                HStack(spacing: 0) {
+                    Sidebar(store: store)
+                        .frame(width: 232)
+                    Rectangle().fill(Palette.ink).frame(width: Stroke.border)
+                    content
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
         }
         .windowBackground()
         .overlay(alignment: .bottom) {
@@ -78,6 +85,22 @@ public struct MainWindowView: View {
             SettingsView(store: store, embedded: true)
         case .plans:
             PlansView(store: store)
+        }
+    }
+}
+
+/// All the main window shows until somebody signs in.
+private struct SignInScreen: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.lg) {
+                Wordmark(size: 24)
+                SignInPanel()
+            }
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Space.xl)
+            .padding(.top, 96)
         }
     }
 }

@@ -45,7 +45,7 @@ public struct MenuBarPanel: View {
                         SecondaryButton(model.phase == .paused ? "Resume" : "Pause", systemImage: model.phase == .paused ? "play.fill" : "pause.fill", size: .small) { model.togglePause() }
                     }
                 } else {
-                    Text(model.phase == .saving ? "Saving your class…" : "Start recording").textStyle(.bodySemibold).foregroundStyle(Palette.ink)
+                    Text(model.phase == .saving ? "Saving your class…" : (model.requiresSignIn ? "Sign in to record" : "Start recording")).textStyle(.bodySemibold).foregroundStyle(Palette.ink)
                     KeyboardShortcutHint(model.recordShortcut.symbols)
                 }
             }

@@ -19,7 +19,7 @@ Made for Indian teachers, tutors and educator-creators who teach on screen with 
 ## Also in the app
 
 - Records screen, pen and voice, with an optional webcam bubble, from the menu bar or with `⌥⌘R`.
-- Sign-in by emailed link, with each class labelled by who recorded it.
+- Sign-in by emailed link (required), with each class labelled by who recorded it.
 - Delete classes, notes or reels; deleted files go to the Trash.
 - Recording and transcription happen on your Mac. Video and audio never leave it.
 

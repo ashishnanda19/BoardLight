@@ -86,6 +86,26 @@ final class AccountFlowTests: XCTestCase {
         XCTAssertTrue(server.paths.isEmpty)
     }
 
+    func testNothingCanBeRecordedUntilSomeoneSignsIn() async throws {
+        let model = makeModel()
+        await model.refreshAccount()
+        XCTAssertTrue(model.requiresSignIn)
+        model.startRecording()
+        XCTAssertEqual(model.phase, .idle)
+        XCTAssertEqual(model.sidebar, .settings)
+
+        await model.open(try XCTUnwrap(URL(string: "boardlight://signin?token=abc")))
+        XCTAssertFalse(model.requiresSignIn)
+        XCTAssertEqual(model.sidebar, .library)
+
+        await model.signOut()
+        XCTAssertTrue(model.requiresSignIn)
+    }
+
+    func testABuildWithNoServerAsksNobodyToSignIn() {
+        XCTAssertFalse(makeModel(hasServer: false).requiresSignIn)
+    }
+
     func testTheEmailedLinkSignsIn() async throws {
         let model = makeModel()
         await model.sendSignInLink(to: " t@school.in ")
@@ -180,7 +200,7 @@ final class AccountFlowTests: XCTestCase {
 
 /// A recorder that is never asked to record.
 @MainActor
-private final class IdleEngine: RecordingEngine {
+final class IdleEngine: RecordingEngine {
     var onUnexpectedStop: ((String) -> Void)?
     var elapsed: TimeInterval = 0
     var level = 0.0

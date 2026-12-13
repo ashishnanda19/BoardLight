@@ -24,6 +24,10 @@ extension AppModel {
     /// Signed in, though the server may not be answering just now.
     public var hasSession: Bool { hasServer && accounts?.access != nil }
 
+    /// The app is used signed in (the server can't be reached is not the same as signed out).
+    /// A build with no server address, and the sample data, have nothing to sign in to.
+    public var requiresSignIn: Bool { hasServer && !hasSession }
+
     /// Shows the last answer at once, then asks the server again.
     public func refreshAccount() async {
         guard usesRealAccount, let accounts else { return }
@@ -38,7 +42,7 @@ extension AppModel {
         } catch {
             if accounts.access == nil {
                 store.account = .signedOut
-                show("You were signed out on this Mac. Sign in again to use AI notes.", kind: .info)
+                show("You were signed out on this Mac. Sign in again to continue.", kind: .info)
             }
         }
     }
@@ -76,9 +80,11 @@ extension AppModel {
     public func finishSignIn(token: String, replacing mac: UUID? = nil) async {
         guard hasServer, let accounts else { return }
         signIn = .working
+        let wasSignedOut = requiresSignIn
         do {
             store.account = try await accounts.signIn(token: token, replacing: mac)
             signIn = .idle
+            if wasSignedOut { sidebar = .library }
             carryName()
             show("Signed in as \(store.account.creator?.displayName ?? "you").")
         } catch let error as ServerError where error.code == "device_limit" {

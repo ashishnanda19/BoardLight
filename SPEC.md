@@ -267,7 +267,7 @@ Each lecture gets its own folder in the output folder: `original.mov`, `events.j
 - Rendering with AVFoundation and Core Image or Metal.
 - Use Vision only where it clearly helps, for example OCR on board snapshots to improve section headings.
 - Transcription and rendering run as background tasks with progress and can be cancelled. Target: a 60-minute lecture finishes processing in under 15 minutes on an M1 with 8 GB of RAM.
-- Privacy: all processing on the device except the optional LLM call. No telemetry and no account. Say this clearly in onboarding and in Settings.
+- Privacy: all processing on the device except the optional LLM call. No telemetry. (Changed 13 Dec 2026 at the owner's request: signing in is now required, so there is an account.) Say this clearly in onboarding and in Settings.
 - Accessibility: VoiceOver labels on every control, full keyboard navigation, visible focus rings, Reduce Motion support, and contrast checks.
 - Tests: unit tests for colour contrast, snapshot detection, filler cutting, caption timing and reel crop smoothing. Add SwiftUI previews for every screen and component in light and dark mode.
 - Packaging: a notarized DMG with a custom background (cream, with the wordmark and an arrow to Applications) and Sparkle for updates. Licences and credits are checked through the backend in section 4.6.

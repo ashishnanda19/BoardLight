@@ -285,6 +285,11 @@ public final class AppModel: ObservableObject {
 
     public func startRecording() {
         guard phase == .idle else { return }
+        if requiresSignIn {
+            showAccount()
+            show("Sign in to record a class.", kind: .info)
+            return
+        }
         if simulated.contains(.permissionMissing) {
             refuseForScreenPermission()
             return

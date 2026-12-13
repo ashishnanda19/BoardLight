@@ -25,6 +25,7 @@ struct BoardlightCommands: Commands {
             Button("Plans") { go(.plans) }.keyboardShortcut("4")
         }
 
+        #if DEBUG
         CommandMenu("Debug") {
             Menu("Mock plan") {
                 ForEach(PlanID.allCases) { plan in
@@ -68,6 +69,7 @@ struct BoardlightCommands: Commands {
                 openWindow(id: "onboarding")
             }
         }
+        #endif
     }
 
     /// The record shortcut as shown in the menu, when it is a plain character.

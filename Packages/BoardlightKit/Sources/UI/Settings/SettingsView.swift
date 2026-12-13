@@ -133,7 +133,7 @@ struct GeneralSettings: View {
                     }
                 }
             }
-            PrivacyNote(text: "Everything happens on your Mac. Boardlight has no telemetry and needs no account to record, caption, cut reels or make basic notes.")
+            PrivacyNote(text: "Everything happens on your Mac. Boardlight has no telemetry. Recording, captions, reels and basic notes never leave your Mac.")
         }
     }
 }
@@ -546,8 +546,8 @@ private struct NameGroup: View {
     }
 }
 
-/// Shown until somebody signs in. Recording and basic notes don't need it.
-private struct SignInPanel: View {
+/// Shown until somebody signs in, here and in the main window.
+struct SignInPanel: View {
     @EnvironmentObject var model: AppModel
     @State private var name = ""
     @State private var email = ""
