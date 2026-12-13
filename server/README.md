@@ -24,7 +24,8 @@ can reach the server sign in as any address, so never set them on a public serve
 
 The short way, for trying sign-in on this Mac: double-click `start-local.command`. It starts its own
 PostgreSQL in `server/.local/`, points the app at `127.0.0.1:8787` and opens each sign-in link in the
-browser. Closing its window stops everything.
+browser. Closing its window stops everything. It reads keys and email settings from `server/.env`
+if there is one; with SMTP set there, sign-in links are emailed instead.
 
 To point the app at it (a release build would have the address built in):
 

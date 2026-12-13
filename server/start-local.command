@@ -27,6 +27,9 @@ defaults write app.boardlight.mac serverURL http://127.0.0.1:8787
 echo "Boardlight now uses the server on this Mac. Quit and reopen the app if it is running."
 echo "Keep this window open. To undo: defaults delete app.boardlight.mac serverURL"
 
+# Keys and email settings, if you have added any (see .env.example for the names).
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
+
 DATABASE_URL="host='$local_dir' port=54329 user=boardlight dbname=postgres" \
     BOARDLIGHT_DEV=1 BOARDLIGHT_DEV_OPEN_LINKS=1 \
     .venv/bin/uvicorn app:app --host 127.0.0.1 --port 8787
